@@ -197,6 +197,15 @@ class HomeAssistantView extends WatchUi.Menu2 {
                                     }
                                 ));
                             }
+                        } else if (($ has :HomeAssistantLightMenuItem) && type.equals("light") && (entity != null)) {
+                            if (HomeAssistantMenuItemFactory has :light) {
+                                addItem(HomeAssistantMenuItemFactory.create().light(
+                                    name,
+                                    entity,
+                                    content,
+                                    data
+                                ));
+                            }
                         }
                     }
                 }
@@ -221,7 +230,7 @@ class HomeAssistantView extends WatchUi.Menu2 {
     //!
     //! @return An array of menu items that need to be updated periodically to reflect the latest Home Assistant state.
     //
-    function getItemsToUpdate() as Lang.Array<HomeAssistantToggleMenuItem or HomeAssistantTapMenuItem or HomeAssistantGroupMenuItem or HomeAssistantNumericMenuItem or HomeAssistantSelectMenuItem or Null> {
+    function getItemsToUpdate() as Lang.Array<HomeAssistantToggleMenuItem or HomeAssistantTapMenuItem or HomeAssistantGroupMenuItem or HomeAssistantNumericMenuItem or HomeAssistantSelectMenuItem or HomeAssistantLightMenuItem or Null> {
         var fullList = [];
         var lmi = mItems as Lang.Array<WatchUi.MenuItem>;
 
@@ -246,6 +255,9 @@ class HomeAssistantView extends WatchUi.Menu2 {
                     fullList.add(item);
                 }
             } else if (($ has :HomeAssistantSelectMenuItem) && (item instanceof HomeAssistantSelectMenuItem)) {
+                fullList.add(item);
+            } else if (($ has :HomeAssistantLightMenuItem) && (item instanceof HomeAssistantLightMenuItem)) {
+                // Always included in order to initialise the picker with the light's current colour.
                 fullList.add(item);
             }
         }
@@ -339,6 +351,11 @@ class HomeAssistantViewDelegate extends WatchUi.Menu2InputDelegate {
                     var selectDelegate = new HomeAssistantSelectPickerDelegate(selectPicker);
                     WatchUi.pushView(selectPicker, selectDelegate, WatchUi.SLIDE_LEFT);
                 }
+            }
+        } else if (($ has :HomeAssistantLightMenuItem) && (item instanceof HomeAssistantLightMenuItem)) {
+            if (($ has :HomeAssistantLightView) && ($ has :HomeAssistantLightDelegate)) {
+                var lightView = new HomeAssistantLightView(item as HomeAssistantLightMenuItem);
+                WatchUi.pushView(lightView, new HomeAssistantLightDelegate(lightView), WatchUi.SLIDE_LEFT);
             }
         } else if (item instanceof HomeAssistantGroupMenuItem) {
             var haMenuItem = item as HomeAssistantGroupMenuItem;

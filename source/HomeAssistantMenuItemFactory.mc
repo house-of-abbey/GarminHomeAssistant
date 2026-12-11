@@ -27,6 +27,7 @@ class HomeAssistantMenuItemFactory {
     private var mInfoTypeIcon         as WatchUi.Bitmap;
     private var mNumericTypeIcon      as WatchUi.Bitmap;
     private var mSelectTypeIcon       as WatchUi.Bitmap;
+    private var mLightTypeIcon        as WatchUi.Bitmap?; // Created on first use, see light()
     private var mHomeAssistantService as HomeAssistantService;
 
     private static var instance;
@@ -291,6 +292,46 @@ class HomeAssistantMenuItemFactory {
             values,
             options,
             mHomeAssistantService
+        );
+    }
+
+    //! Light controller menu item.
+    //!
+    //! @param label      Menu item label.
+    //! @param entity_id  Home Assistant light Entity ID.
+    //! @param template   Template for Home Assistant to render (optional)
+    //! @param data       Sourced from the menu JSON, this is the `data` field from the `tap_action` field,
+    //!                   fixed extras for `light.turn_on` such as `transition`.
+    //
+    (:lightView)
+    function light(
+        label     as Lang.String or Lang.Symbol,
+        entity_id as Lang.String?,
+        template  as Lang.String?,
+        data      as Lang.Dictionary?
+    ) as WatchUi.MenuItem {
+        if (data == null) {
+            data = { "entity_id" => entity_id };
+        } else {
+            data["entity_id"] = entity_id;
+        }
+        if (mLightTypeIcon == null) {
+            mLightTypeIcon = new WatchUi.Bitmap({
+                :rezId => $.Rez.Drawables.LightTypeIcon,
+                :locX  => WatchUi.LAYOUT_HALIGN_CENTER,
+                :locY  => WatchUi.LAYOUT_VALIGN_CENTER
+            });
+        }
+        var options = { :icon => mLightTypeIcon };
+        var keys = mMenuItemOptions.keys();
+        for (var i = 0; i < keys.size(); i++) {
+            options[keys[i]] = mMenuItemOptions.get(keys[i]);
+        }
+        return new HomeAssistantLightMenuItem(
+            label,
+            template,
+            data,
+            options
         );
     }
 }

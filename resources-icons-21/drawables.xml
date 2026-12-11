@@ -22,4 +22,5 @@
     <bitmap id="InfoTypeIcon" filename="info_type.svg"/>
     <bitmap id="NumericTypeIcon" filename="numeric_type.svg"/>
     <bitmap id="SelectTypeIcon" filename="select_type.svg"/>
+    <bitmap id="LightTypeIcon" filename="light_type.svg"/>
 </drawables>
