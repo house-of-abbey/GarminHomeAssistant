@@ -103,7 +103,7 @@ function testMemoryRetryPreservesObservation(logger as Test.Logger) as Lang.Bool
     var app = new StatusRecordingApp();
     var available = WatchUi.loadResource($.Rez.Strings.Available) as Lang.String;
     app.setApiStatus(available);
-    app.onReturnUpdateMenuItems(Communications.NETWORK_RESPONSE_OUT_OF_MEMORY, null);
+    (new HomeAssistantMenuUpdater(app, new HomeAssistantView({ "title" => "", "items" => [] }, null))).onReturnUpdateMenuItems(Communications.NETWORK_RESPONSE_OUT_OF_MEMORY, null);
     Test.assertEqual(app.getApiStatus(), available);
     Test.assertEqual(app.publications.size(), 1);
     Test.assertEqual(app.publications[0], "OK");

@@ -1,0 +1,494 @@
+//-----------------------------------------------------------------------------------
+//
+// Distributed under MIT Licence
+//   See https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/LICENSE
+//
+//-----------------------------------------------------------------------------------
+//
+// GarminHomeAssistant is a Garmin IQ application written in Monkey C and routinely
+// tested on a Venu 2 device. The source code is provided at:
+//            https://github.com/house-of-abbey/GarminHomeAssistant
+//
+// P A Abbey & J D Abbey & Someone0nEarth & moesterheld & vincentezw, 24 December 2026
+//
+//-----------------------------------------------------------------------------------
+
+using Toybox.Application.Storage;
+using Toybox.Communications;
+using Toybox.Graphics;
+using Toybox.Lang;
+using Toybox.System;
+using Toybox.Timer;
+using Toybox.WatchUi;
+
+//! Keeps the menu up to date while the application is open: the state of its items, and optionally the
+//! menu configuration in the cache.
+//!
+//! NB. This is not a part of `HomeAssistantApp` because that class is always loaded for a glance too,
+//! where there is no menu and little memory. So do not annotate this class with "(:glance)".
+//
+class HomeAssistantMenuUpdater {
+    private var mApp            as HomeAssistantApp;
+    private var mMenu           as HomeAssistantView;
+    private var mHasToast       as Lang.Boolean     = WatchUi has :showToast;
+    private var mUpdateTimer    as Timer.Timer      = new Timer.Timer();
+    // Array initialised by onReturnFetchMenuConfig()
+    private var mItemsToUpdate  as Lang.Array<HomeAssistantToggleMenuItem or HomeAssistantTapMenuItem or HomeAssistantGroupMenuItem or HomeAssistantNumericMenuItem or HomeAssistantSelectMenuItem>?;
+    private var mUpdating       as Lang.Boolean     = false; // Don't start a second chain of updates
+    private var mTemplates      as Lang.Dictionary? = null;  // Cache of compiled templates
+    private var mNotifiedNoBle  as Lang.Boolean     = false;
+    private var mIsCacheChecked as Lang.Boolean     = false;
+
+    //! Class Constructor
+    //!
+    //! @param app  The application object.
+    //! @param menu The menu to keep up to date.
+    //
+    function initialize(app as HomeAssistantApp, menu as HomeAssistantView) {
+        mApp  = app;
+        mMenu = menu;
+    }
+
+    //! Start the periodic menu updates for as long as the application is running.
+    //
+    function startUpdates() as Void {
+        if (!mUpdating) {
+            // Start the continuous update process that continues for as long as the application is running.
+            mUpdating = true;
+            updateMenuItems();
+        }
+    }
+
+    //! Test if two dictionaries are structurally equal. Used to see if the JSON menu has been
+    //! amended but yet to be updated in the application cache.
+    //!
+    //! @param a First dictionary in the comparison.
+    //! @param b Second dictionary in the comparison.
+    //
+    function structuralEquals(
+        a as Lang.Dictionary,
+        b as Lang.Dictionary
+    ) as Lang.Boolean {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        var keys = a.keys();
+        for (var i = 0; i < keys.size(); i++) {
+            var key = keys[i];
+            // If the sizes are the same and b contains every item in a,
+            // then a contains every item in b, i.e. the items are the same.
+            if (!b.hasKey(key)) {
+                return false;
+            }
+            var valA = a[key];
+            var valB = b[key];
+            if (valA == null && valB == null) {
+                // both null, consider true
+            } else if (valA == null || valB == null) {
+                return false;
+            } else if (valA instanceof Lang.Dictionary and valB instanceof Lang.Dictionary) {
+                if (!structuralEquals(valA, valB)) {
+                    return false;
+                }
+            } else if (valA instanceof Lang.Array and valB instanceof Lang.Array) {
+                if (!arrayEquals(valA, valB)) {
+                    return false;
+                }
+            } else if (!valA.equals(valB)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    //! Test if two arrays are structurally equal. Used to see if the JSON menu has been
+    //! amended but yet to be updated in the application cache.
+    //!
+    //! @param a First array in the comparison.
+    //! @param b Second array in the comparison.
+    //
+    function arrayEquals(
+        a as Lang.Array,
+        b as Lang.Array
+    ) as Lang.Boolean {
+        if (a.size() != b.size()) {
+            return false;
+        }
+        for (var i = 0; i < a.size(); i++) {
+            var itemA = a[i];
+            var itemB = b[i];
+            if (itemA == null && itemB == null) {
+                // Both null, consider true
+            } else if (itemA == null || itemB == null) {
+                return false;
+            } else if (itemA instanceof Lang.Dictionary and itemB instanceof Lang.Dictionary) {
+                if (!structuralEquals(itemA, itemB)) {
+                    return false;
+                }
+            } else if (itemA instanceof Lang.Array and itemB instanceof Lang.Array) {
+                if (!arrayEquals(itemA, itemB)) {
+                    return false;
+                }
+            } else if (!itemA.equals(itemB)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    //! Takes the actions required to disable the check for an updated menu and notify the user.
+    //
+    function disableMenuCheck() as Void {
+        // As we're out of memory, pretend we've checked and don't try again.
+        mIsCacheChecked = true;
+        // Prevent the menu check happening in future.
+        Settings.unsetMenuCheck();
+        // Tell the user
+        var toast = WatchUi.loadResource($.Rez.Strings.MenuCheckDisabled) as Lang.String;
+        if (mHasToast) {
+            WatchUi.showToast(toast, null);
+        } else {
+            new Alert({
+                :timeout => Globals.scAlertTimeoutMs,
+                :font    => Graphics.FONT_MEDIUM,
+                :text    => toast,
+                :fgcolor => Graphics.COLOR_WHITE,
+                :bgcolor => Graphics.COLOR_BLACK
+            }).pushView(WatchUi.SLIDE_IMMEDIATE);
+        }
+    }
+
+    //! Callback function for the menu check GET request.
+    //!
+    //! @param responseCode Response code.
+    //! @param data         Response data.
+    //
+    function onReturnCheckMenuConfig(
+        responseCode as Lang.Number,
+        data         as Null or Lang.Dictionary
+    ) as Void {
+        // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: " + responseCode);
+        // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Data: " + data);
+
+        switch (responseCode) {
+            case Communications.BLE_HOST_TIMEOUT:
+            case Communications.BLE_CONNECTION_UNAVAILABLE:
+                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: BLE_HOST_TIMEOUT or BLE_CONNECTION_UNAVAILABLE, Bluetooth connection severed.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoPhone) as Lang.String);
+                break;
+
+            case Communications.BLE_QUEUE_FULL:
+                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: BLE_QUEUE_FULL, API calls too rapid.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.ApiFlood) as Lang.String);
+                break;
+
+            case Communications.NETWORK_REQUEST_TIMED_OUT:
+                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: NETWORK_REQUEST_TIMED_OUT, check Internet connection.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoResponse) as Lang.String);
+                break;
+
+            case Communications.INVALID_HTTP_BODY_IN_NETWORK_RESPONSE:
+                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: INVALID_HTTP_BODY_IN_NETWORK_RESPONSE, check JSON is returned.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoJson) as Lang.String);
+                break;
+
+            case Communications.NETWORK_RESPONSE_OUT_OF_MEMORY:
+                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: NETWORK_RESPONSE_OUT_OF_MEMORY, are we going too fast?");
+                disableMenuCheck();
+                var myTimer = new Timer.Timer();
+                myTimer.start(method(:updateMenuItems), Globals.scApiBackoffMs, false);
+                break;
+
+            case Communications.SECURE_CONNECTION_REQUIRED:
+                // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Code: SECURE_CONNECTION_REQUIRED, check API URL setting.");
+                if (mApp.getIsApp()) {
+                    ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoHTTPS) as Lang.String);
+                }
+                break;
+
+            case 404:
+                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: 404, page not found. Check API URL setting.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.ApiUrlNotFound) as Lang.String);
+                break;
+
+            case 400:
+                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: 400, bad request. Template error.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.TemplateError) as Lang.String);
+                break;
+
+            case 200:
+                if (data != null) {
+                    // 'menu' will be null if caching has just been enabled, but not yet cached locally.
+                    var menu = Storage.getValue(HomeAssistantApp.scStorageKeyMenu) as Lang.Dictionary;
+                    if (menu == null || !structuralEquals(data, menu)) {
+                        // System.println("HomeAssistantApp onReturnCheckMenuConfig() New menu found.");
+                        Storage.setValue(HomeAssistantApp.scStorageKeyMenu, data as Lang.Dictionary);
+                        // Store the smaller glance section of the menu separately so the Glance view can retrieve it within memory limits.
+                        var glance = (data as Lang.Dictionary)["glance"];
+                        if (glance != null) {
+                            Storage.setValue(HomeAssistantApp.scStorageKeyGlance, glance as Lang.Dictionary);
+                        }
+                        if (menu != null) {
+                            // Notify the the user we have just got a newer menu file
+                            var toast = WatchUi.loadResource($.Rez.Strings.MenuUpdated) as Lang.String;
+                            if (mHasToast) {
+                                WatchUi.showToast(toast, null);
+                            } else {
+                                new Alert({
+                                    :timeout => Globals.scAlertTimeoutMs,
+                                    :font    => Graphics.FONT_MEDIUM,
+                                    :text    => toast,
+                                    :fgcolor => Graphics.COLOR_WHITE,
+                                    :bgcolor => Graphics.COLOR_BLACK
+                                }).pushView(WatchUi.SLIDE_IMMEDIATE);
+                            }
+                        }
+                    }
+                    // Prevent checking the cache is up to date again
+                    mIsCacheChecked = true;
+                    var delay = Settings.getPollDelay();
+                    if (delay > 0) {
+                        mUpdateTimer.start(method(:updateMenuItems), delay, false);
+                    } else {
+                        updateMenuItems();
+                    }
+                }
+                break;
+
+            default:
+                // System.println("HomeAssistantApp onReturnCheckMenuConfig(): Unhandled HTTP response code = " + responseCode);
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.UnhandledHttpErr) as Lang.String + responseCode);
+        }
+    }
+
+    //! Callback function for each menu update GET request.
+    //!
+    //! @param responseCode Response code.
+    //! @param data         Response data.
+    //
+    function onReturnUpdateMenuItems(
+        responseCode as Lang.Number,
+        data         as Null or Lang.Dictionary
+    ) as Void {
+        // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: " + responseCode);
+        // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Data: " + data);
+
+        var status = WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String;
+        switch (responseCode) {
+            case Communications.BLE_HOST_TIMEOUT:
+            case Communications.BLE_CONNECTION_UNAVAILABLE:
+                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: BLE_HOST_TIMEOUT or BLE_CONNECTION_UNAVAILABLE, Bluetooth connection severed.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoPhone) as Lang.String);
+                break;
+
+            case Communications.BLE_QUEUE_FULL:
+                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: BLE_QUEUE_FULL, API calls too rapid.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.ApiFlood) as Lang.String);
+                break;
+
+            case Communications.NETWORK_REQUEST_TIMED_OUT:
+                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: NETWORK_REQUEST_TIMED_OUT, check Internet connection.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoResponse) as Lang.String);
+                break;
+
+            case Communications.INVALID_HTTP_BODY_IN_NETWORK_RESPONSE:
+                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: INVALID_HTTP_BODY_IN_NETWORK_RESPONSE, check JSON is returned.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoJson) as Lang.String);
+                break;
+
+            case Communications.NETWORK_RESPONSE_OUT_OF_MEMORY:
+                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: NETWORK_RESPONSE_OUT_OF_MEMORY, are we going too fast?");
+                var myTimer = new Timer.Timer();
+                myTimer.start(method(:updateMenuItems), Globals.scApiBackoffMs, false);
+                // A local memory failure provides no new API-status observation.
+                return;
+
+            case 404:
+                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: 404, page not found. Check API URL setting.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.ApiUrlNotFound) as Lang.String);
+                break;
+
+            case 400:
+                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: 400, bad request. Template error.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.TemplateError) as Lang.String);
+                break;
+
+            case 200:
+                status = WatchUi.loadResource($.Rez.Strings.Available) as Lang.String;
+                // System.println("mItemsToUpdate: " + mItemsToUpdate);
+                if (data == null) {
+                    // Simulation and real device behave differently, hence 2nd NoJson error message for "data == null".
+                    ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoJson) as Lang.String);
+                } else {
+                    if (mItemsToUpdate != null) {
+                        for (var i = 0; i < mItemsToUpdate.size(); i++) {
+                            var item  = mItemsToUpdate[i];
+                            var state = data[i.toString()];
+                            if (item.getTemplate() != null) {
+                                item.updateState(state);
+                            }
+                            if (item instanceof HomeAssistantToggleMenuItem) {
+                                (item as HomeAssistantToggleMenuItem).updateToggleState(data[i.toString() + "t"]);
+                            }
+                            if (item instanceof HomeAssistantNumericMenuItem) {
+                               var s = data[i.toString() + "n"];
+                               if ((s instanceof Lang.Number) or (s instanceof Lang.Float)) {
+                                   (item as HomeAssistantNumericMenuItem).setValue(s);
+                               }
+                            }
+                            if (($ has :HomeAssistantSelectMenuItem) && (item instanceof HomeAssistantSelectMenuItem)) {
+                                var si = item as HomeAssistantSelectMenuItem;
+                                if ((si has :setSelectedValue) && (si has :updateOptions) && (si has :hasManualOptions)) {
+                                    var sv = data[i.toString() + "s"];
+                                    if (sv instanceof Lang.String) {
+                                        si.setSelectedValue(sv);
+                                    }
+                                    if (!si.hasManualOptions()) {
+                                        var so = data[i.toString() + "o"];
+                                        if (so instanceof Lang.String) {
+                                            si.updateOptions(so as Lang.String);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (Settings.getMenuCheck() && Settings.getCacheConfig() && !mIsCacheChecked) {
+                            // We are caching the menu configuration, so let's fetch it and check if its been updated.
+                            var stats   = System.getSystemStats(); // stats.* values in bytes
+                            // https://developer.garmin.com/connect-iq/core-topics/debugging/, see "Basic Debugging"
+                            // Create a file on the device called /GARMIN/APPS/LOGS/HOMEASSISTANT.TXT in order to log the values here.
+                            System.println("Memory: total=" + stats.totalMemory + ", used=" + stats.usedMemory + ", free=" + stats.freeMemory);
+                            if (stats.usedMemory > (Globals.scLowMem * stats.totalMemory)) {
+                                // Assume insufficient memory
+                                disableMenuCheck();
+                            } else {
+                                // Assume sufficient memory, but the response code might still turn the automatic check off.
+                                mApp.fetchMenuConfigBasic(method(:onReturnCheckMenuConfig));
+                            }
+                        } else {
+                            var delay = Settings.getPollDelay();
+                            if (delay > 0) {
+                                mUpdateTimer.start(method(:updateMenuItems), delay, false);
+                            } else {
+                                updateMenuItems();
+                            }
+                        }
+                    }
+                }
+                break;
+
+            default:
+                // System.println("HomeAssistantApp onReturnUpdateMenuItems(): Unhandled HTTP response code = " + responseCode);
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.UnhandledHttpErr) as Lang.String + responseCode);
+        }
+        mApp.setApiStatus(status);
+    }
+
+    //! Construct the GET request to update all menu items.
+    //
+    function updateMenuItems() as Void {
+        if (mUpdating) {
+            var phoneConnected      = System.getDeviceSettings().phoneConnected;
+            var connectionAvailable = System.getDeviceSettings().connectionAvailable;
+            // In Wi-Fi/LTE execution mode, we should not show an error page but use a toast instead.
+            if (Settings.getWifiLteExecutionEnabled() &&
+                (! phoneConnected || ! connectionAvailable)) {
+                // Notify only once per disconnection cycle
+                if (!mNotifiedNoBle) {
+                    var toast = WatchUi.loadResource($.Rez.Strings.NoPhone);
+                    if (!connectionAvailable) {
+                        toast = WatchUi.loadResource($.Rez.Strings.NoInternet);
+                    }
+
+                    if (mHasToast) {
+                        WatchUi.showToast(toast, null);
+                    } else {
+                        new Alert({
+                            :timeout => Globals.scAlertTimeoutMs,
+                            :font    => Graphics.FONT_MEDIUM,
+                            :text    => toast,
+                            :fgcolor => Graphics.COLOR_WHITE,
+                            :bgcolor => Graphics.COLOR_BLACK
+                        }).pushView(WatchUi.SLIDE_IMMEDIATE);
+                    }
+                }
+                mNotifiedNoBle = true;
+                mUpdating      = false;
+                mApp.setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
+                mUpdateTimer.start(method(:startUpdates), Globals.wifiPollResumeDelayMs, false);
+                return;
+            }
+
+            if (! phoneConnected) {
+                // System.println("HomeAssistantApp updateMenuItems(): No Phone connection, skipping API call.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoPhone) as Lang.String);
+                mApp.setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
+            } else if (! connectionAvailable) {
+                // System.println("HomeAssistantApp updateMenuItems(): No Internet connection, skipping API call.");
+                ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoInternet) as Lang.String);
+                mApp.setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
+            } else {
+                mNotifiedNoBle = false;
+                if (mItemsToUpdate == null or mTemplates == null) {
+                    mItemsToUpdate = mMenu.getItemsToUpdate();
+                    mTemplates = {};
+                    for (var i = 0; i < mItemsToUpdate.size(); i++) {
+                        var item     = mItemsToUpdate[i];
+                        var template = item.getTemplate();
+                        if (template != null) {
+                            mTemplates[i.toString()] = { "template" => template };
+                        }
+                        if (item instanceof HomeAssistantToggleMenuItem) {
+                            mTemplates[i.toString() + "t"] = { "template" => (item as HomeAssistantToggleMenuItem).getToggleTemplate() };
+                        }
+                        if (item instanceof HomeAssistantNumericMenuItem) {
+                            mTemplates[i.toString() + "n"] = { "template" => (item as HomeAssistantNumericMenuItem).getNumericTemplate() };
+                        }
+                        if (($ has :HomeAssistantSelectMenuItem) && (item instanceof HomeAssistantSelectMenuItem)) {
+                            var si = item as HomeAssistantSelectMenuItem;
+                            if ((si has :getSelectTemplate) && (si has :getOptionsTemplate)) {
+                                var selTpl = si.getSelectTemplate();
+                                if (selTpl != null) {
+                                    mTemplates[i.toString() + "s"] = { "template" => selTpl };
+                                }
+                                var optTpl = si.getOptionsTemplate();
+                                if (optTpl != null) {
+                                    mTemplates[i.toString() + "o"] = { "template" => optTpl };
+                                }
+                            }
+                        }
+                    }
+                }
+                // https://developers.home-assistant.io/docs/api/native-app-integration/sending-data/#render-templates
+                // System.println("HomeAssistantApp updateMenuItems() URL=" + url + ", Template='" + mTemplate + "'");
+                Communications.makeWebRequest(
+                    Settings.getApiUrl() + "/webhook/" + Settings.getWebhookId(),
+                    {
+                        "type" => "render_template",
+                        "data" => mTemplates
+                    },
+                    {
+                        :method       => Communications.HTTP_REQUEST_METHOD_POST,
+                        :headers      => Settings.augmentHttpHeaders({
+                            "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
+                        }),
+                        :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+                    },
+                    method(:onReturnUpdateMenuItems)
+                );
+            }
+        }
+    }
+
+    //! Force status updates. Only take action if `Settings.getPollDelay() > 0`. This must be tested
+    //! locally as it is then efficient to take alternative action if the test fails.
+    //
+    function forceStatusUpdates() as Void {
+        // Don't mess with updates unless we are using a timer.
+        if (Settings.getPollDelay() > 0) {
+            mUpdateTimer.stop();
+            // For immediate updates
+            updateMenuItems();
+        }
+    }
+}
