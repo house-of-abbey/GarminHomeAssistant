@@ -500,7 +500,7 @@ Check the latest unresolved [issues](https://github.com/house-of-abbey/GarminHom
 
 11. There are memory limits, particularly for older devices. Please see the [explanation of the memory limits](Devices.md) and device support.
 
-12. There is a 32 kB memory limit for Glance views on some devices that mean the code and data for the Glance view is too large to load and the Glance view crashes before any code can intervene to prevent the fatal "Out Of Memory Error". Nor is it possible to disable the Glance view in the [application manifest](./manifest.xml) on a per device basis. The simple advice is, for older watches affected, do not try to use the Glance view. To see if your device is affected, please trawl the [devices page](./Devices.md).
+12. There is a 32 kB memory limit for Glance views on some devices. The Instinct 3 Solar and Instinct E therefore have a [simpler Glance view](examples/Glance.md#instinct-3-solar-and-instinct-e), and very long glance templates can still make it crash with a fatal "Out Of Memory Error" that the code cannot prevent. Nor is it possible to disable the Glance view in the [application manifest](./manifest.xml) on a per device basis. To see how much memory your device has, please trawl the [devices page](./Devices.md).
 
 # Authors & Contributors
 
