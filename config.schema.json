@@ -1165,6 +1165,21 @@
             },
             "content": {
               "$ref": "#/$defs/content"
+            },
+            "title": {
+              "title": "Glance title",
+              "description": "Optional Jinja2 template (or plain text) to replace the application's name in the top left. Only used by devices with a small monochrome glance, e.g. Instinct 3 Solar and Instinct E, ignored by others.",
+              "type": "string"
+            },
+            "value": {
+              "title": "Glance value",
+              "description": "Optional Jinja2 template for a short text in the top right, e.g. '85%'. Only used by devices with a small monochrome glance, e.g. Instinct 3 Solar and Instinct E, ignored by others.",
+              "type": "string"
+            },
+            "bar": {
+              "title": "Glance bar",
+              "description": "Optional Jinja2 template for a number from 0 to 100 to draw as a horizontal bar. There is no bar if the result is not a number. Only used by devices with a small monochrome glance, e.g. Instinct 3 Solar and Instinct E, ignored by others.",
+              "type": "string"
             }
           },
           "required": [

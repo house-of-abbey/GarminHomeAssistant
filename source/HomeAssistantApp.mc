@@ -33,8 +33,8 @@ class HomeAssistantApp extends Application.AppBase {
     private var mApiStatus      as Lang.String?;
     private var mHaMenu         as HomeAssistantView?;  
     private var mMenuUpdater    as HomeAssistantMenuUpdater?;
-    private var mGlanceTemplate as Lang.String? = null;
-    private var mGlanceText     as Lang.String? = null;
+    private var mGlanceTemplates as Lang.Dictionary? = null;
+    private var mGlanceTexts    as Lang.Dictionary? = null;
     private var mQuitTimer      as QuitTimer?;
     private var mGlanceTimer    as Timer.Timer?;
     private var mIsApp          as Lang.Boolean     = false; // Or Widget
@@ -374,16 +374,22 @@ class HomeAssistantApp extends Application.AppBase {
         }
     }
 
-    //! Extract the optional template to override the default glance view.
+    //! Extract the optional templates to override the default glance view.
     //
    function glanceTemplate() {
         var glance = Storage.getValue(scStorageKeyGlance) as Lang.Dictionary;
         if ((glance != null) && (glance["type"] != null)) {
             if (glance["type"].equals("info")) {
-                mGlanceTemplate = glance["content"] as Lang.String;
-                // System.println("HomeAssistantApp glanceTemplate() " + mGlanceTemplate);
+                mGlanceTemplates = {};
+                for (var i = 0; i < HomeAssistantGlanceView.scFields.size(); i++) {
+                    var field = HomeAssistantGlanceView.scFields[i];
+                    if (glance[field] != null) {
+                        mGlanceTemplates[field] = { "template" => glance[field] };
+                    }
+                }
+                // System.println("HomeAssistantApp glanceTemplate() " + mGlanceTemplates);
             } else { // if glance["type"].equals("status")
-                mGlanceTemplate = null;
+                mGlanceTemplates = null;
             }
         }
    }
@@ -537,7 +543,7 @@ class HomeAssistantApp extends Application.AppBase {
 
             case 200:
                 if ((data != null) && (data instanceof Lang.Dictionary)) {
-                    mGlanceText = data["glanceTemplate"];
+                    mGlanceTexts = data;
                 }
                 WatchUi.requestUpdate();
                 break;
@@ -545,20 +551,16 @@ class HomeAssistantApp extends Application.AppBase {
         WatchUi.requestUpdate();
     }
 
-    //! Construct the GET request to convert the optional glance template to text for display.
+    //! Construct the GET request to convert the optional glance templates to text for display.
     //
     function fetchGlanceContent() as Void {
-        if (mGlanceTemplate != null) {
+        if (mGlanceTemplates != null && mGlanceTemplates.size() > 0) {
             // https://developers.home-assistant.io/docs/api/native-app-integration/sending-data/#render-templates
             Communications.makeWebRequest(
                 Settings.getApiUrl() + "/webhook/" + Settings.getWebhookId(),
                 {
                     "type" => "render_template",
-                    "data" => {
-                        "glanceTemplate" => {
-                            "template" => mGlanceTemplate
-                        }
-                    }
+                    "data" => mGlanceTemplates
                 },
                 {
                     :method       => Communications.HTTP_REQUEST_METHOD_POST,
@@ -615,7 +617,15 @@ class HomeAssistantApp extends Application.AppBase {
     //! @return A string derived from the glance template (or null)
     //
     function getGlanceText() as Lang.String? {
-        return mGlanceText;
+        return (mGlanceTexts == null) ? null : mGlanceTexts["content"];
+    }
+
+    //! Return all the rendered fields of the customised glance, see `HomeAssistantGlanceView.scFields`.
+    //!
+    //! @return A dictionary with the field names as keys (or null)
+    //
+    function getGlanceTexts() as Lang.Dictionary? {
+        return mGlanceTexts;
     }
 
     //! Return the Menu construction status.
