@@ -25,7 +25,6 @@ using Toybox.WatchUi;
 //!
 //! Reference: https://developers.home-assistant.io/docs/api/native-app-integration
 //
-(:glance)
 class WebhookManager {
     private var mSensors as Lang.Array<Lang.Object> = [];
 

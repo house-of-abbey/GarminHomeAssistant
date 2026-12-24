@@ -18,9 +18,14 @@ using Toybox.WatchUi;
 using Toybox.Graphics;
 
 //! Glance view for GarminHomeAssistant
+//!
+//! NB. Devices with a small glance use the version in `HomeAssistantGlanceViewSmall.mc`.
 //
-(:glance)
+(:glance, :fullGlance)
 class HomeAssistantGlanceView extends WatchUi.GlanceView {
+    //! Fields of the menu's "glance" section with a template to render.
+    static const scFields as Lang.Array<Lang.String> = ["content"];
+
     //! Margin left of the filled rectangle in pixels.
     private static const scLeftRectMargin    =  5;
     //! Filled rectangle width in pixels.

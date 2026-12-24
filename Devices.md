@@ -30,17 +30,22 @@ Our test menu presently contains a mix of 28 items, consisting of nested group, 
 
 ## Glance Memory Usage
 
-Using a `venu2` device the Glance view memory statistics are:
+The Glance view memory statistics (in bytes, in simulation) are:
 
-| Measure   | Memory (bytes)  |
-|:----------|----------------:|
-| Total     |          61,344 |
-| Peak Used |          32,224 |
-| Free      |          29,120 |
+| Measure   | `venu2` | `instinct3solar45mm` |
+|:----------|--------:|---------------------:|
+| Total     |  61,248 |               28,480 |
+| Peak Used |  24,952 |               24,136 |
+| Free      |  36,296 |                4,344 |
 
-This means that for older devices listed below, with only 32 kB of Glance memory, the Glance view crashes with an "_Out Of Memory Error_". There is no opportunity in the code to intervene and no way to catch this fatal error. Nor is there any way to disable the Glance view on a device by device basis. Therefore, the only answer at present is to allow the Glance view to crash. It may display "HomeAssistant" as the Glance view text before crashing.
+There is no opportunity in the code to intervene when the Glance view runs out of memory, and no way to catch this fatal error. Nor is there any way to disable the Glance view on a device by device basis. So watch out for the following on devices with only 32 kB of Glance memory:
 
-This problem has been explored via a [Github issue](https://github.com/house-of-abbey/GarminHomeAssistant/issues/347). This is now listed as a [known issue](./README.md#known-issues).
+ * The whole of `HomeAssistantApp` is always loaded into the Glance view as it is the application's entry point. Code that is not required for a Glance view is better placed in another class.
+ * A class is loaded as a whole if it, or any of its members, is annotated with `(:glance)`.
+
+Of the devices listed below with 32 kB of Glance memory, only `instinct3solar45mm`, `instincte40mm` and `instincte45mm` support a Glance view for an application like this one. For the others the compiler reports that the application type "_does not support glances_". These three devices have their own [simpler Glance view](examples/Glance.md#instinct-3-solar-and-instinct-e), selected by `excludeAnnotations` in [monkey.jungle](monkey.jungle).
+
+This problem has been explored via a [Github issue](https://github.com/house-of-abbey/GarminHomeAssistant/issues/347).
 
 ## Garmin Devices
 
