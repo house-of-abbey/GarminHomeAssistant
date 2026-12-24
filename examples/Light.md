@@ -34,7 +34,7 @@ The drawing uses no images, so it is light on memory and works on modest devices
 | Swipe up / down           | Adjust the last control tapped, or brightness to begin with.        |
 | Start / Select button     | Move the focus: power, then each arc in turn, and round again.      |
 | Up / Down buttons         | Adjust the focused control. On power, Up turns on and Down off.     |
-| Back button, swipe right  | Leave the controller.                                               |
+| Back button, swipe right  | Leave the controller. A tap or drag just before is ignored.         |
 
 The focused control has the larger marker, or a white ring around the power button.
 
