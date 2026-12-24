@@ -22,10 +22,11 @@ using Toybox.WatchUi;
 
 //! A single page light controller.
 //!
-//! The ring around the screen is split into up to four arcs, one for each control
-//! the light supports and the menu item asks for: brightness, colour (hue),
-//! saturation and white (colour temperature). The centre disc is the power button,
-//! filled with the light's current colour.
+//! The ring around the screen is split into up to three arcs, for the controls the
+//! light supports and the menu item asks for: brightness, colour (hue) and saturation,
+//! or brightness and white (colour temperature) on a light without colour. A light
+//! with both gets the whites at the end of the colour arc. The centre disc is the
+//! power button, filled with the light's current colour.
 //!
 //! Everything is drawn procedurally, so no bitmap resources are used. Changes are
 //! applied live: each change restarts a short timer, and when it expires all
@@ -38,17 +39,25 @@ class HomeAssistantLightView extends WatchUi.View {
     static const scCtrlColour = 1;
     static const scCtrlTemp   = 2;
     static const scCtrlSat    = 3;
+    // Not a menu option: one arc of hues followed by whites, used in place of separate
+    // colour and white arcs on a light that has both. A light is in colour or white
+    // mode, never both, so separate arcs would waste space.
+    static const scCtrlMixed  = 4;
     // hitTest() results that are not arc positions
     static const scHitNone    = -1;
     static const scHitPower   = -2;
     // Focus value for the power button
     static const scFocusPower = -1;
+    // A tap this soon before leaving the view is undone, see HomeAssistantLightDelegate.leave().
+    // Must be shorter than scDebounceMs, so the tap has not been sent yet.
+    static const scUndoMs     = 500;
 
     private static const scBrightSteps = 10;  // 10% to 100%
     private static const scHueSteps    = 12;  // 30 degree steps
     private static const scSatSteps    = 6;   // 0% (white) to 100% in 20% steps
     private static const scKelvinStep  = 500;
     private static const scMaxTemps    = 12;
+    private static const scMixedWhites = 5;   // Whites at the end of the mixed arc
     private static const scGapDeg      = 12.0;
     private static const scDebounceMs  = 600;
 
@@ -230,6 +239,12 @@ class HomeAssistantLightView extends WatchUi.View {
         setPower(!mItem.isOn());
     }
 
+    //! The light this view controls.
+    //
+    function getItem() as HomeAssistantLightMenuItem {
+        return mItem;
+    }
+
     //! Interpret a screen tap.
     //!
     //! @return scHitPower, scHitNone, or `control slot * 100 + step index`.
@@ -360,6 +375,17 @@ class HomeAssistantLightView extends WatchUi.View {
             WatchUi.requestUpdate(); // The focus may have moved
             return;
         }
+        if (ctrl == scCtrlMixed) {
+            // Hues first, then whites.
+            if (idx < scHueSteps) {
+                ctrl = scCtrlColour;
+                steps = scHueSteps;
+            } else {
+                ctrl = scCtrlTemp;
+                idx -= scHueSteps;
+                steps = mixedWhites();
+            }
+        }
         var v = valueOf(ctrl, idx, steps);
         if (ctrl == scCtrlBright) {
             mItem.setBrightness(v);
@@ -389,7 +415,8 @@ class HomeAssistantLightView extends WatchUi.View {
     //! @param ctrl The control to check.
     //
     private function isInUse(ctrl as Lang.Number) as Lang.Boolean {
-        return (ctrl == scCtrlBright) || ((ctrl == scCtrlTemp) == mItem.isTempMode());
+        return (ctrl == scCtrlBright) || (ctrl == scCtrlMixed) ||
+               ((ctrl == scCtrlTemp) == mItem.isTempMode());
     }
 
     //! Decide which arcs to show: those the menu item asks for that the light supports.
@@ -400,13 +427,18 @@ class HomeAssistantLightView extends WatchUi.View {
         if (mItem.hasBrightness() && (want & (1 << scCtrlBright)) != 0) {
             c.add(scCtrlBright);
         }
-        if (mItem.hasColour() && (want & (1 << scCtrlColour)) != 0) {
+        // A light with both colour and white gets one arc for both, if both are wanted.
+        var mixed = mItem.hasColour() && mItem.hasTemp() &&
+                    (want & (1 << scCtrlColour)) != 0 && (want & (1 << scCtrlTemp)) != 0;
+        if (mixed) {
+            c.add(scCtrlMixed);
+        } else if (mItem.hasColour() && (want & (1 << scCtrlColour)) != 0) {
             c.add(scCtrlColour);
         }
         if (mItem.hasColour() && (want & (1 << scCtrlSat)) != 0) {
             c.add(scCtrlSat);
         }
-        if (mItem.hasTemp() && (want & (1 << scCtrlTemp)) != 0) {
+        if (!mixed && mItem.hasTemp() && (want & (1 << scCtrlTemp)) != 0) {
             c.add(scCtrlTemp);
         }
         mControls = c;
@@ -464,9 +496,18 @@ class HomeAssistantLightView extends WatchUi.View {
             return scHueSteps;
         } else if (ctrl == scCtrlSat) {
             return scSatSteps;
+        } else if (ctrl == scCtrlMixed) {
+            return scHueSteps + mixedWhites();
         }
         var s = (mItem.getMaxKelvin() - mItem.getMinKelvin()) / scKelvinStep + 1;
         return s < 2 ? 2 : (s > scMaxTemps ? scMaxTemps : s);
+    }
+
+    //! The number of whites at the end of the mixed arc.
+    //
+    private function mixedWhites() as Lang.Number {
+        var s = stepsOf(scCtrlTemp);
+        return s > scMixedWhites ? scMixedWhites : s;
     }
 
     //! The value of step `i` of a control: percent, degrees or Kelvin.
@@ -504,6 +545,9 @@ class HomeAssistantLightView extends WatchUi.View {
             i = ((mItem.getHue() % 360) * steps * 2 + 360) / 720 % steps;
         } else if (ctrl == scCtrlSat) {
             i = (mItem.getSaturation() * (steps - 1) * 2 + 100) / 200;
+        } else if (ctrl == scCtrlMixed) {
+            return mItem.isTempMode() ? scHueSteps + indexOf(scCtrlTemp, mixedWhites())
+                                      : indexOf(scCtrlColour, scHueSteps);
         } else {
             var min   = mItem.getMinKelvin();
             var range = mItem.getMaxKelvin() - min;
@@ -543,6 +587,9 @@ class HomeAssistantLightView extends WatchUi.View {
         } else if (ctrl == scCtrlSat) {
             // From white to the light's hue at full saturation.
             return saturate(hueToRgb(mItem.getHue()), valueOf(ctrl, i, steps));
+        } else if (ctrl == scCtrlMixed) {
+            return (i < scHueSteps) ? hueToRgb(valueOf(scCtrlColour, i, scHueSteps))
+                                    : kelvinToRgb(valueOf(scCtrlTemp, i - scHueSteps, mixedWhites()));
         }
         return kelvinToRgb(valueOf(ctrl, i, steps));
     }
@@ -695,6 +742,8 @@ class HomeAssistantLightDelegate extends WatchUi.InputDelegate {
     private var mTimer   as QuitTimer;
     // An arc was dragged, so ignore the up/down swipe that may be reported as the drag ends.
     private var mDragged as Lang.Boolean = false;
+    // When the last tap was handled, see leave().
+    private var mTapAt   as Lang.Number = -HomeAssistantLightView.scUndoMs;
 
     function initialize(view as HomeAssistantLightView) {
         InputDelegate.initialize();
@@ -713,7 +762,7 @@ class HomeAssistantLightDelegate extends WatchUi.InputDelegate {
         } else if (key == WatchUi.KEY_ENTER) {
             mView.nextFocus();
         } else if (key == WatchUi.KEY_ESC) {
-            WatchUi.popView(WatchUi.SLIDE_RIGHT);
+            leave();
         } else {
             return false;
         }
@@ -725,6 +774,8 @@ class HomeAssistantLightDelegate extends WatchUi.InputDelegate {
         mDragged = false;
         var xy  = evt.getCoordinates();
         var hit = mView.hitTest(xy[0], xy[1]);
+        mView.getItem().saveUndo();
+        mTapAt = System.getTimer();
         if (hit == HomeAssistantLightView.scHitPower) {
             mView.togglePower();
         } else if (hit >= 0) {
@@ -760,10 +811,21 @@ class HomeAssistantLightDelegate extends WatchUi.InputDelegate {
                 mView.adjust(-1);
             }
         } else if (dir == WatchUi.SWIPE_RIGHT) {
-            WatchUi.popView(WatchUi.SLIDE_RIGHT);
+            leave();
         } else {
             return false;
         }
         return true;
+    }
+
+    //! Return to the menu. Some devices report a tap as well as the "back" gesture
+    //! (swipe right from the edge of the screen), so a tap just before leaving is
+    //! taken to be part of that gesture and undone rather than sent.
+    //
+    private function leave() as Void {
+        if (System.getTimer() - mTapAt < HomeAssistantLightView.scUndoMs) {
+            mView.getItem().undo();
+        }
+        WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 }
