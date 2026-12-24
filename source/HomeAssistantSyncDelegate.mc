@@ -133,7 +133,7 @@ class HomeAssistantSyncDelegate extends Communications.SyncDelegate {
         // Need to delay the exit here or the transfer shows as failed (and it might not be).
         if (WifiLteExecutionConfirmDelegate.mCommandData[:exit]) {
             var myTimer = new Timer.Timer();
-            myTimer.start(method(:exit), Globals.wifiQuitDelayMs, false);
+            myTimer.start(method(:exit), Globals.scWifiQuitDelayMs, false);
         }
     }
 

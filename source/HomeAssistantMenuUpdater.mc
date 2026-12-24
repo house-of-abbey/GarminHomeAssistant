@@ -421,7 +421,7 @@ class HomeAssistantMenuUpdater {
                 mNotifiedNoBle = true;
                 mUpdating      = false;
                 mApp.setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
-                mUpdateTimer.start(method(:startUpdates), Globals.wifiPollResumeDelayMs, false);
+                mUpdateTimer.start(method(:startUpdates), Globals.scWifiPollResumeDelayMs, false);
                 return;
             }
 

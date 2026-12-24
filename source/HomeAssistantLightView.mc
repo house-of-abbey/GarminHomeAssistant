@@ -34,15 +34,15 @@ using Toybox.WatchUi;
 (:lightView)
 class HomeAssistantLightView extends WatchUi.View {
     // Controls
-    static const CTRL_BRIGHT = 0;
-    static const CTRL_COLOUR = 1;
-    static const CTRL_TEMP   = 2;
-    static const CTRL_SAT    = 3;
+    static const scCtrlBright = 0;
+    static const scCtrlColour = 1;
+    static const scCtrlTemp   = 2;
+    static const scCtrlSat    = 3;
     // hitTest() results that are not arc positions
-    static const HIT_NONE    = -1;
-    static const HIT_POWER   = -2;
+    static const scHitNone    = -1;
+    static const scHitPower   = -2;
     // Focus value for the power button
-    static const FOCUS_POWER = -1;
+    static const scFocusPower = -1;
 
     private static const scBrightSteps = 10;  // 10% to 100%
     private static const scHueSteps    = 12;  // 30 degree steps
@@ -56,7 +56,7 @@ class HomeAssistantLightView extends WatchUi.View {
     private var mTimer    as Timer.Timer?;
     // The controls shown, rebuilt on each update as capabilities may arrive late.
     private var mControls as Lang.Array<Lang.Number> = [];
-    // Index into mControls, or FOCUS_POWER.
+    // Index into mControls, or scFocusPower.
     private var mFocus    as Lang.Number = 0;
     // Index into mControls of the arc being dragged, or -1.
     private var mDragCtrl as Lang.Number = -1;
@@ -78,6 +78,8 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! Calculate the geometry for this screen, which may be round or rectangular.
+    //!
+    //! @param dc Device context
     //
     function onLayout(dc as Graphics.Dc) as Void {
         var w  = dc.getWidth();
@@ -111,6 +113,8 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! Draw the controller.
+    //!
+    //! @param dc Device context
     //
     function onUpdate(dc as Graphics.Dc) as Void {
         buildControls();
@@ -161,7 +165,7 @@ class HomeAssistantLightView extends WatchUi.View {
         }
 
         // Power button
-        if (mFocus == FOCUS_POWER) {
+        if (mFocus == scFocusPower) {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
             dc.fillCircle(mCx, mCy, mDiscR + 4);
         }
@@ -191,7 +195,7 @@ class HomeAssistantLightView extends WatchUi.View {
     function nextFocus() as Void {
         mFocus++;
         if (mFocus >= mControls.size()) {
-            mFocus = FOCUS_POWER;
+            mFocus = scFocusPower;
         }
         WatchUi.requestUpdate();
     }
@@ -201,7 +205,7 @@ class HomeAssistantLightView extends WatchUi.View {
     //! @param delta +1 to increase (clockwise), -1 to decrease.
     //
     function adjust(delta as Lang.Number) as Void {
-        if (mFocus == FOCUS_POWER) {
+        if (mFocus == scFocusPower) {
             setPower(delta > 0);
             return;
         }
@@ -228,18 +232,18 @@ class HomeAssistantLightView extends WatchUi.View {
 
     //! Interpret a screen tap.
     //!
-    //! @return HIT_POWER, HIT_NONE, or `control slot * 100 + step index`.
+    //! @return scHitPower, scHitNone, or `control slot * 100 + step index`.
     //
     function hitTest(x as Lang.Number, y as Lang.Number) as Lang.Number {
         var dx = x - mCx;
         var dy = y - mCy;
         var d2 = dx * dx + dy * dy;
         if (d2 <= mDiscR * mDiscR) {
-            return HIT_POWER;
+            return scHitPower;
         }
         var inner = mRingR - mBand;
         if (d2 < inner * inner) {
-            return HIT_NONE;
+            return scHitNone;
         }
         var n = mControls.size();
         for (var c = 0; c < n; c++) {
@@ -250,10 +254,13 @@ class HomeAssistantLightView extends WatchUi.View {
                 return c * 100 + (i < steps ? i : steps - 1);
             }
         }
-        return HIT_NONE;
+        return scHitNone;
     }
 
     //! Apply a tap on an arc, as returned by `hitTest()`.
+    //!
+    //! @param x X coordinate.
+    //! @param y Y coordinate.
     //
     function tapArc(hit as Lang.Number) as Void {
         var c = hit / 100;
@@ -264,6 +271,9 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! Start dragging, if the finger went down on an arc.
+    //!
+    //! @param x X coordinate.
+    //! @param y Y coordinate.
     //!
     //! @return `true` if a drag of an arc has started.
     //
@@ -282,6 +292,8 @@ class HomeAssistantLightView extends WatchUi.View {
     //! finger's angle alone decides the value: leaving the arc's span holds the value
     //! at the nearest end rather than jumping to a neighbouring arc.
     //!
+    //! @param x X coordinate.
+    //! @param y Y coordinate.
     //! @param end `true` when the finger has been lifted.
     //! @return `true` if an arc is being dragged.
     //
@@ -325,6 +337,10 @@ class HomeAssistantLightView extends WatchUi.View {
 
     // -- Implementation -------------------------------------------------------------
 
+    //! Turn the light on or off.class
+    //!
+    //! @param on `true` to turn on, `false` to turn off.
+    //
     private function setPower(on as Lang.Boolean) as Void {
         if (on != mItem.isOn()) {
             mItem.setPower(on);
@@ -332,6 +348,12 @@ class HomeAssistantLightView extends WatchUi.View {
         }
     }
 
+    //! Receive select position on a colour arc, and set the attribute to that value.
+    //!
+    //! @param ctrl  The control to set.
+    //! @param idx   The step index or position on the arc.
+    //! @param steps The number of steps for this control.
+    //
     private function setValue(ctrl as Lang.Number, idx as Lang.Number, steps as Lang.Number) as Void {
         // Nothing to do if the value is unchanged and, for the colour arcs, already in use.
         if (isInUse(ctrl) && mItem.isOn() && idx == indexOf(ctrl, steps)) {
@@ -339,11 +361,11 @@ class HomeAssistantLightView extends WatchUi.View {
             return;
         }
         var v = valueOf(ctrl, idx, steps);
-        if (ctrl == CTRL_BRIGHT) {
+        if (ctrl == scCtrlBright) {
             mItem.setBrightness(v);
-        } else if (ctrl == CTRL_COLOUR) {
+        } else if (ctrl == scCtrlColour) {
             mItem.setHue(v);
-        } else if (ctrl == CTRL_SAT) {
+        } else if (ctrl == scCtrlSat) {
             mItem.setSaturation(v);
         } else {
             mItem.setKelvin(v);
@@ -363,9 +385,11 @@ class HomeAssistantLightView extends WatchUi.View {
 
     //! Is the light using this control? Brightness always, the colour arcs (hue and
     //! saturation) and the white arc are alternatives depending on the light's mode.
+    //!
+    //! @param ctrl The control to check.
     //
     private function isInUse(ctrl as Lang.Number) as Lang.Boolean {
-        return (ctrl == CTRL_BRIGHT) || ((ctrl == CTRL_TEMP) == mItem.isTempMode());
+        return (ctrl == scCtrlBright) || ((ctrl == scCtrlTemp) == mItem.isTempMode());
     }
 
     //! Decide which arcs to show: those the menu item asks for that the light supports.
@@ -373,31 +397,39 @@ class HomeAssistantLightView extends WatchUi.View {
     private function buildControls() as Void {
         var c    = [] as Lang.Array<Lang.Number>;
         var want = mItem.getControls();
-        if (mItem.hasBrightness() && (want & (1 << CTRL_BRIGHT)) != 0) {
-            c.add(CTRL_BRIGHT);
+        if (mItem.hasBrightness() && (want & (1 << scCtrlBright)) != 0) {
+            c.add(scCtrlBright);
         }
-        if (mItem.hasColour() && (want & (1 << CTRL_COLOUR)) != 0) {
-            c.add(CTRL_COLOUR);
+        if (mItem.hasColour() && (want & (1 << scCtrlColour)) != 0) {
+            c.add(scCtrlColour);
         }
-        if (mItem.hasColour() && (want & (1 << CTRL_SAT)) != 0) {
-            c.add(CTRL_SAT);
+        if (mItem.hasColour() && (want & (1 << scCtrlSat)) != 0) {
+            c.add(scCtrlSat);
         }
-        if (mItem.hasTemp() && (want & (1 << CTRL_TEMP)) != 0) {
-            c.add(CTRL_TEMP);
+        if (mItem.hasTemp() && (want & (1 << scCtrlTemp)) != 0) {
+            c.add(scCtrlTemp);
         }
         mControls = c;
         if (mFocus >= c.size()) {
-            mFocus = (c.size() > 0) ? 0 : FOCUS_POWER;
+            mFocus = (c.size() > 0) ? 0 : scFocusPower;
         }
     }
 
     //! Angular size of each arc in degrees.
+    //!
+    //! @param n The number of arcs to display.
     //
     private function spanOf(n as Lang.Number) as Lang.Float {
         return (360.0 - n * scGapDeg) / n;
     }
 
     //! The angle of a point, clockwise from the start of arc `c`, in 0 to 360 degrees.
+    //!
+    //! @param c The arc index.
+    //! @param x The X coordinate of the point.
+    //! @param y The Y coordinate of the point.
+    //!
+    //! @return The angle of the point in degrees.
     //
     private function relAngle(c as Lang.Number, x as Lang.Number, y as Lang.Number) as Lang.Float {
         var t = Math.toDegrees(Math.atan2(x - mCx, mCy - y)) - startOf(c, mControls.size());
@@ -411,17 +443,26 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! Start of arc `c` of `n`, clockwise from 12 o'clock. Arc 0 is centred at the top.
+    //!
+    //! @param c The arc index.
+    //! @param n The number of arcs.
     //
     private function startOf(c as Lang.Number, n as Lang.Number) as Lang.Float {
         return (c * 360.0) / n - spanOf(n) / 2;
     }
 
+    //! The number of steps for a control: brightness, colour, saturation or Kelvin.
+    //!
+    //! @param ctrl The control to check.
+    //!
+    //! @return The number of steps for this control.
+    //
     private function stepsOf(ctrl as Lang.Number) as Lang.Number {
-        if (ctrl == CTRL_BRIGHT) {
+        if (ctrl == scCtrlBright) {
             return scBrightSteps;
-        } else if (ctrl == CTRL_COLOUR) {
+        } else if (ctrl == scCtrlColour) {
             return scHueSteps;
-        } else if (ctrl == CTRL_SAT) {
+        } else if (ctrl == scCtrlSat) {
             return scSatSteps;
         }
         var s = (mItem.getMaxKelvin() - mItem.getMinKelvin()) / scKelvinStep + 1;
@@ -429,13 +470,19 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! The value of step `i` of a control: percent, degrees or Kelvin.
+    //!
+    //! @param ctrl The control to check.
+    //! @param i The step index.
+    //! @param steps The number of steps.
+    //!
+    //! @return The value of the step.
     //
     private function valueOf(ctrl as Lang.Number, i as Lang.Number, steps as Lang.Number) as Lang.Number {
-        if (ctrl == CTRL_BRIGHT) {
+        if (ctrl == scCtrlBright) {
             return ((i + 1) * 100) / steps;
-        } else if (ctrl == CTRL_COLOUR) {
+        } else if (ctrl == scCtrlColour) {
             return (i * 360) / steps;
-        } else if (ctrl == CTRL_SAT) {
+        } else if (ctrl == scCtrlSat) {
             return (i * 100) / (steps - 1);
         }
         var min = mItem.getMinKelvin();
@@ -443,14 +490,19 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! The step nearest to the light's current value for a control.
+    //!
+    //! @param ctrl The control to check.
+    //! @param steps The number of steps.
+    //!
+    //! @return The index of the step nearest to the light's current value.
     //
     private function indexOf(ctrl as Lang.Number, steps as Lang.Number) as Lang.Number {
         var i;
-        if (ctrl == CTRL_BRIGHT) {
+        if (ctrl == scCtrlBright) {
             i = (mItem.getBrightness() * steps * 2 + 100) / 200 - 1;
-        } else if (ctrl == CTRL_COLOUR) {
+        } else if (ctrl == scCtrlColour) {
             i = ((mItem.getHue() % 360) * steps * 2 + 360) / 720 % steps;
-        } else if (ctrl == CTRL_SAT) {
+        } else if (ctrl == scCtrlSat) {
             i = (mItem.getSaturation() * (steps - 1) * 2 + 100) / 200;
         } else {
             var min   = mItem.getMinKelvin();
@@ -461,6 +513,8 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! The colour of the light as it is now, at full brightness.
+    //!
+    //! @return The RGB colour of the light.
     //
     private function lightColour() as Lang.Number {
         if (mItem.hasColour() && !mItem.isTempMode()) {
@@ -471,13 +525,22 @@ class HomeAssistantLightView extends WatchUi.View {
         return 0xFFD9A0; // Plain warm white
     }
 
+    //! Calculate the arc segment's colour.
+    //!
+    //! @param ctrl The control to check.
+    //! @param i The step index.
+    //! @param steps The number of steps.
+    //! @param colour The base colour.
+    //!
+    //! @return The RGB colour of the segment.
+    //! 
     private function segmentColour(ctrl as Lang.Number, i as Lang.Number, steps as Lang.Number, colour as Lang.Number) as Lang.Number {
-        if (ctrl == CTRL_BRIGHT) {
+        if (ctrl == scCtrlBright) {
             // The light's own colour, from dim to full. Never fully black so the arc stays visible.
             return scale(colour, 40 + (215 * (i + 1)) / steps);
-        } else if (ctrl == CTRL_COLOUR) {
+        } else if (ctrl == scCtrlColour) {
             return hueToRgb(valueOf(ctrl, i, steps));
-        } else if (ctrl == CTRL_SAT) {
+        } else if (ctrl == scCtrlSat) {
             // From white to the light's hue at full saturation.
             return saturate(hueToRgb(mItem.getHue()), valueOf(ctrl, i, steps));
         }
@@ -485,6 +548,10 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! A power symbol: an open circle with a bar through the gap at the top.
+    //!
+    //! @param dc Device context
+    //! @param cy The vertical centre of the symbol.
+    //! @param r The radius of the symbol.
     //
     private function drawPowerGlyph(dc as Graphics.Dc, cy as Lang.Number, r as Lang.Number) as Void {
         dc.setPenWidth(r / 3 > 2 ? r / 3 : 2);
@@ -494,6 +561,10 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! Convert a hue at full saturation and value to RGB.
+    //!
+    //! @param h The hue in degrees, 0 to 360.
+    //!
+    //! @return The RGB colour.
     //
     private function hueToRgb(h as Lang.Number) as Lang.Number {
         h = ((h % 360) + 360) % 360;
@@ -515,6 +586,10 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! Approximate the colour of a black body at a colour temperature.
+    //!
+    //! @param k The colour temperature in Kelvin.
+    //!
+    //! @return The RGB colour.
     //
     private function kelvinToRgb(k as Lang.Number) as Lang.Number {
         var ks = [2000,     2700,     4000,     5500,     6500,     10000   ];
@@ -537,11 +612,25 @@ class HomeAssistantLightView extends WatchUi.View {
         return cs[cs.size() - 1];
     }
 
+    //! Linear interpolation between two values.
+    //!
+    //! @param a The start value.
+    //! @param b The end value.
+    //! @param f The fraction of the way from `a` to `b`.
+    //! @param n The number of steps.
+    //!
+    //! @return The interpolated value.
+    //
     private function lerp(a as Lang.Number, b as Lang.Number, f as Lang.Number, n as Lang.Number) as Lang.Number {
         return a + ((b - a) * f) / n;
     }
 
     //! Blend a colour towards white: `s` is the saturation in percent, 0 gives white.
+    //!
+    //! @param c The RGB colour.
+    //! @param s The saturation in percent.
+    //!
+    //! @return The RGB colour.
     //
     private function saturate(c as Lang.Number, s as Lang.Number) as Lang.Number {
         var r = (c >> 16) & 0xFF;
@@ -553,14 +642,23 @@ class HomeAssistantLightView extends WatchUi.View {
     }
 
     //! Scale a colour's channels by `s`/255.
+    //!
+    //! @param c The RGB colour.
+    //! @param s The scale factor.
+    //!
+    //! @return The scaled colour.
     //
     private function scale(c as Lang.Number, s as Lang.Number) as Lang.Number {
         return ((((c >> 16) & 0xFF) * s / 255) << 16) |
                ((((c >>  8) & 0xFF) * s / 255) <<  8) |
-                 (( c        & 0xFF) * s / 255);
+                (( c        & 0xFF) * s / 255);
     }
 
     //! Is the colour light enough to need dark text on top of it?
+    //!
+    //! @param c The RGB colour.
+    //!
+    //! @return `true` if the colour is light, `false` otherwise.
     //
     private function isLight(c as Lang.Number) as Lang.Boolean {
         var y = 5 * ((c >> 16) & 0xFF) + 9 * ((c >> 8) & 0xFF) + 2 * (c & 0xFF);
@@ -569,6 +667,10 @@ class HomeAssistantLightView extends WatchUi.View {
 
     //! Convert a clockwise-from-12-o'clock angle to the `Dc` convention of
     //! anticlockwise from 3 o'clock, normalised to 0-359.
+    //!
+    //! @param a The angle in degrees.
+    //!
+    //! @return The angle in `Dc` convention.
     //
     private function toDcDegrees(a as Lang.Float) as Lang.Number {
         var d = (90 - a).toNumber() % 360;
@@ -623,7 +725,7 @@ class HomeAssistantLightDelegate extends WatchUi.InputDelegate {
         mDragged = false;
         var xy  = evt.getCoordinates();
         var hit = mView.hitTest(xy[0], xy[1]);
-        if (hit == HomeAssistantLightView.HIT_POWER) {
+        if (hit == HomeAssistantLightView.scHitPower) {
             mView.togglePower();
         } else if (hit >= 0) {
             mView.tapArc(hit);

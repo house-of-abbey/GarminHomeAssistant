@@ -222,6 +222,15 @@ class HomeAssistantMenuItemFactory {
     }
 
     //! Select menu item.
+    //!
+    //! @param definition Items array from the JSON that defines this sub menu.
+    //! @param entity_id  Home Assistant Entity ID (optional)
+    //! @param template   Template for Home Assistant to render (optional)
+    //! @param data       Sourced from the menu JSON, this is the `data` field from the `tap_action` field.
+    //! @param tap_action The `tap_action` field from the menu JSON (optional), for its `action`, `data_attribute` and `options` list.
+    //! @param options    Menu item options to be passed on, including both SDK and menu options, e.g. exit, confirm & pin.
+    //!
+    //! @return A `HomeAssistantSelectMenuItem` object.
     //
     (:selectView)
     function select(
@@ -319,9 +328,9 @@ class HomeAssistantMenuItemFactory {
         }
         // The arcs to show, one bit per HomeAssistantLightView.CTRL_* value. By default
         // brightness, colour and white, as far as the light supports them.
-        var controls = (1 << HomeAssistantLightView.CTRL_BRIGHT) |
-                       (1 << HomeAssistantLightView.CTRL_COLOUR) |
-                       (1 << HomeAssistantLightView.CTRL_TEMP);
+        var controls = (1 << HomeAssistantLightView.scCtrlBright) |
+                       (1 << HomeAssistantLightView.scCtrlColour) |
+                       (1 << HomeAssistantLightView.scCtrlTemp);
         var list = (tap_action != null) ? tap_action.get("controls") as Lang.Array? : null;
         if (list != null) {
             var names = ["brightness", "colour", "temperature", "saturation"];

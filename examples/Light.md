@@ -4,6 +4,8 @@
 
 A single page controller for a Home Assistant `light` entity: power, brightness, colour, saturation and colour temperature, all on one screen.
 
+<img src="../images/light_view_rgb_temp.png" width="200" title="Confirmation View"/>
+
 The ring around the screen is split into up to four arcs, and the centre disc is the power button.
 
 * **Brightness**: the light's own colour, from dim to full, 10% to 100%.
