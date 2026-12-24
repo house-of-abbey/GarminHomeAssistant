@@ -203,7 +203,8 @@ class HomeAssistantView extends WatchUi.Menu2 {
                                     name,
                                     entity,
                                     content,
-                                    data
+                                    data,
+                                    tap_action
                                 ));
                             }
                         }

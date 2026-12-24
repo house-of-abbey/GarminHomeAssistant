@@ -38,6 +38,7 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
     private var mIsOn        as Lang.Boolean = false;
     private var mBrightness  as Lang.Number  = 100; // Percent
     private var mHue         as Lang.Number  = 0;   // Degrees
+    private var mSaturation  as Lang.Number  = 100; // Percent
     private var mKelvin      as Lang.Number  = 4000;
     private var mIsTempMode  as Lang.Boolean = false;
     // Capabilities, assumed present until Home Assistant says otherwise.
@@ -46,6 +47,8 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
     private var mHasBright   as Lang.Boolean = true;
     private var mMinKelvin   as Lang.Number  = 2000;
     private var mMaxKelvin   as Lang.Number  = 6500;
+    // The arcs asked for, one bit per HomeAssistantLightView.CTRL_* value.
+    private var mControls    as Lang.Number;
     // Local changes not yet sent
     private var mDirtyPower  as Lang.Boolean = false;
     private var mDirtyBright as Lang.Boolean = false;
@@ -57,18 +60,21 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
     //! @param label    Menu item label.
     //! @param template Menu item template (optional).
     //! @param data     Action data, including `entity_id` and any fixed extras for `light.turn_on`.
+    //! @param controls The arcs to show, one bit per `HomeAssistantLightView.CTRL_*` value.
     //! @param options  Menu item options, `:alignment` and `:icon`.
     //
     function initialize(
         label    as Lang.String or Lang.Symbol,
         template as Lang.String?,
         data     as Lang.Dictionary,
+        controls as Lang.Number,
         options  as {
             :alignment as WatchUi.MenuItem.Alignment,
             :icon      as Graphics.BitmapType or WatchUi.Drawable or Lang.Symbol
         }?
     ) {
-        mData = data;
+        mData     = data;
+        mControls = controls;
         HomeAssistantMenuItem.initialize(
             label,
             template,
@@ -84,6 +90,8 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
     function isOn()          as Lang.Boolean { return mIsOn; }
     function getBrightness() as Lang.Number  { return mBrightness; }
     function getHue()        as Lang.Number  { return mHue; }
+    function getSaturation() as Lang.Number  { return mSaturation; }
+    function getControls()   as Lang.Number  { return mControls; }
     function getKelvin()     as Lang.Number  { return mKelvin; }
     function isTempMode()    as Lang.Boolean { return mIsTempMode; }
     function hasColour()     as Lang.Boolean { return mHasColour; }
@@ -130,6 +138,15 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
         turnedOn();
     }
 
+    //! Set the saturation in percent, 0 is white. Also turns the light on.
+    //
+    function setSaturation(sat as Lang.Number) as Void {
+        mSaturation  = sat;
+        mIsTempMode  = false;
+        mDirtyColour = true;
+        turnedOn();
+    }
+
     //! Set the colour temperature in Kelvin. Also turns the light on.
     //
     function setKelvin(k as Lang.Number) as Void {
@@ -159,7 +176,7 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
     //! Create a Home Assistant template that renders the light's state, capabilities
     //! and colour temperature range as one compact '|' separated string:
     //!
-    //! `state|brightness%|hue|kelvin|color_mode|caps|min_kelvin|max_kelvin`
+    //! `state|brightness%|hue|saturation|kelvin|color_mode|caps|min_kelvin|max_kelvin`
     //!
     //! where caps contains 'c' for colour, 't' for colour temperature and 'b' for brightness.
     //!
@@ -172,6 +189,7 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
             "{{states('" + mData["entity_id"] + "')}}|" +
             "{{((" + e + "brightness') or 0)/2.55)|round|int}}|" +
             "{{(" + e + "hs_color') or [-1])[0]|int}}|" +
+            "{{(" + e + "hs_color') or [0,-1])[1]|int}}|" +
             "{{" + e + "color_temp_kelvin')|int(0)}}|" +
             "{{" + e + "color_mode')}}|" +
             "{{'c' if m|select('in',['hs','xy','rgb','rgbw','rgbww'])|list|count else ''}}" +
@@ -190,16 +208,16 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
             return;
         }
         var f = split(data as Lang.String);
-        if (f.size() < 8) {
+        if (f.size() < 9) {
             return;
         }
         // Capabilities and range are not changed locally, so always accept them.
-        var caps   = f[5];
+        var caps   = f[6];
         mHasColour = caps.find("c") != null;
         mHasTemp   = caps.find("t") != null;
         mHasBright = caps.find("b") != null;
-        var minK   = f[6].toNumber();
-        var maxK   = f[7].toNumber();
+        var minK   = f[7].toNumber();
+        var maxK   = f[8].toNumber();
         if (minK != null && maxK != null && minK > 0 && maxK > minK) {
             mMinKelvin = minK;
             mMaxKelvin = maxK;
@@ -221,11 +239,15 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
             if (h != null && h >= 0) {
                 mHue = h;
             }
-            var k = f[3].toNumber();
+            var sat = f[3].toNumber();
+            if (sat != null && sat >= 0) {
+                mSaturation = sat;
+            }
+            var k = f[4].toNumber();
             if (k != null && k > 0) {
                 mKelvin = k;
             }
-            mIsTempMode = f[4].equals("color_temp") || !mHasColour;
+            mIsTempMode = f[5].equals("color_temp") || !mHasColour;
         }
         updateSubLabel();
         WatchUi.requestUpdate();
@@ -270,7 +292,7 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
                 if (mIsTempMode) {
                     data["color_temp_kelvin"] = mKelvin;
                 } else {
-                    data["hs_color"] = [mHue, 100];
+                    data["hs_color"] = [mHue, mSaturation];
                 }
             }
         }

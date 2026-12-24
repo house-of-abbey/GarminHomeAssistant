@@ -302,18 +302,36 @@ class HomeAssistantMenuItemFactory {
     //! @param template   Template for Home Assistant to render (optional)
     //! @param data       Sourced from the menu JSON, this is the `data` field from the `tap_action` field,
     //!                   fixed extras for `light.turn_on` such as `transition`.
+    //! @param tap_action The `tap_action` field from the menu JSON (optional), for its `controls` list.
     //
     (:lightView)
     function light(
-        label     as Lang.String or Lang.Symbol,
-        entity_id as Lang.String?,
-        template  as Lang.String?,
-        data      as Lang.Dictionary?
+        label      as Lang.String or Lang.Symbol,
+        entity_id  as Lang.String?,
+        template   as Lang.String?,
+        data       as Lang.Dictionary?,
+        tap_action as Lang.Dictionary?
     ) as WatchUi.MenuItem {
         if (data == null) {
             data = { "entity_id" => entity_id };
         } else {
             data["entity_id"] = entity_id;
+        }
+        // The arcs to show, one bit per HomeAssistantLightView.CTRL_* value. By default
+        // brightness, colour and white, as far as the light supports them.
+        var controls = (1 << HomeAssistantLightView.CTRL_BRIGHT) |
+                       (1 << HomeAssistantLightView.CTRL_COLOUR) |
+                       (1 << HomeAssistantLightView.CTRL_TEMP);
+        var list = (tap_action != null) ? tap_action.get("controls") as Lang.Array? : null;
+        if (list != null) {
+            var names = ["brightness", "colour", "temperature", "saturation"];
+            controls  = 0;
+            for (var i = 0; i < list.size(); i++) {
+                var j = names.indexOf(list[i]);
+                if (j >= 0) {
+                    controls |= 1 << j;
+                }
+            }
         }
         if (mLightTypeIcon == null) {
             mLightTypeIcon = new WatchUi.Bitmap({
@@ -331,6 +349,7 @@ class HomeAssistantMenuItemFactory {
             label,
             template,
             data,
+            controls,
             options
         );
     }

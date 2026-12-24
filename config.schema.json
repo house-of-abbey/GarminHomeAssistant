@@ -797,8 +797,28 @@
         },
         "tap_action": {
           "title": "Tap Action",
-          "description": "Light controller definition. The controller shows power, brightness, colour and colour temperature controls according to the light's 'supported_color_modes', and calls 'light.turn_on' or 'light.turn_off' as they are changed.",
+          "description": "Light controller definition. The controller shows the arcs listed in 'controls' that the light supports according to its 'supported_color_modes', and calls 'light.turn_on' or 'light.turn_off' as they are changed.",
           "properties": {
+            "controls": {
+              "type": "array",
+              "title": "Controls",
+              "description": "The arcs to show around the power button, in a fixed order. Arcs the light does not support are left out. Defaults to brightness, colour and temperature. 'saturation' adjusts the colour from white to the hue chosen on the colour arc.",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "brightness",
+                  "colour",
+                  "saturation",
+                  "temperature"
+                ]
+              },
+              "uniqueItems": true,
+              "default": [
+                "brightness",
+                "colour",
+                "temperature"
+              ]
+            },
             "data": {
               "type": "object",
               "title": "Additional action data",

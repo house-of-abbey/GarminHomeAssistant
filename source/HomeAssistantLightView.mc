@@ -22,9 +22,10 @@ using Toybox.WatchUi;
 
 //! A single page light controller.
 //!
-//! The ring around the screen is split into up to three arcs, one for each control
-//! the light supports: brightness, colour (hue) and white (colour temperature). The
-//! centre disc is the power button, filled with the light's current colour.
+//! The ring around the screen is split into up to four arcs, one for each control
+//! the light supports and the menu item asks for: brightness, colour (hue),
+//! saturation and white (colour temperature). The centre disc is the power button,
+//! filled with the light's current colour.
 //!
 //! Everything is drawn procedurally, so no bitmap resources are used. Changes are
 //! applied live: each change restarts a short timer, and when it expires all
@@ -36,6 +37,7 @@ class HomeAssistantLightView extends WatchUi.View {
     static const CTRL_BRIGHT = 0;
     static const CTRL_COLOUR = 1;
     static const CTRL_TEMP   = 2;
+    static const CTRL_SAT    = 3;
     // hitTest() results that are not arc positions
     static const HIT_NONE    = -1;
     static const HIT_POWER   = -2;
@@ -44,6 +46,7 @@ class HomeAssistantLightView extends WatchUi.View {
 
     private static const scBrightSteps = 10;  // 10% to 100%
     private static const scHueSteps    = 12;  // 30 degree steps
+    private static const scSatSteps    = 6;   // 0% (white) to 100% in 20% steps
     private static const scKelvinStep  = 500;
     private static const scMaxTemps    = 12;
     private static const scGapDeg      = 12.0;
@@ -144,10 +147,7 @@ class HomeAssistantLightView extends WatchUi.View {
 
             // Marker. The colour and white arcs are alternatives, so only the one the light
             // is using has a marker, unless the other has the focus for the buttons.
-            var active = (ctrl == CTRL_BRIGHT) ||
-                         (ctrl == CTRL_COLOUR && !mItem.isTempMode()) ||
-                         (ctrl == CTRL_TEMP   &&  mItem.isTempMode());
-            if (active || c == mFocus) {
+            if (isInUse(ctrl) || c == mFocus) {
                 var idx   = indexOf(ctrl, steps);
                 var theta = Math.toRadians(start + (idx + 0.5) * seg);
                 var px    = mCx + (mRingR * Math.sin(theta)).toNumber();
@@ -209,9 +209,7 @@ class HomeAssistantLightView extends WatchUi.View {
         var steps = stepsOf(ctrl);
         var idx   = indexOf(ctrl, steps);
         // Stepping a colour arc the light is not using first switches to it, at its marker.
-        var switching = (ctrl == CTRL_COLOUR && mItem.isTempMode()) ||
-                        (ctrl == CTRL_TEMP   && !mItem.isTempMode());
-        if (!switching) {
+        if (isInUse(ctrl)) {
             idx += delta;
         }
         if (idx < 0) {
@@ -336,10 +334,7 @@ class HomeAssistantLightView extends WatchUi.View {
 
     private function setValue(ctrl as Lang.Number, idx as Lang.Number, steps as Lang.Number) as Void {
         // Nothing to do if the value is unchanged and, for the colour arcs, already in use.
-        var inUse = (ctrl == CTRL_BRIGHT) ||
-                    (ctrl == CTRL_COLOUR && !mItem.isTempMode()) ||
-                    (ctrl == CTRL_TEMP   &&  mItem.isTempMode());
-        if (inUse && mItem.isOn() && idx == indexOf(ctrl, steps)) {
+        if (isInUse(ctrl) && mItem.isOn() && idx == indexOf(ctrl, steps)) {
             WatchUi.requestUpdate(); // The focus may have moved
             return;
         }
@@ -348,6 +343,8 @@ class HomeAssistantLightView extends WatchUi.View {
             mItem.setBrightness(v);
         } else if (ctrl == CTRL_COLOUR) {
             mItem.setHue(v);
+        } else if (ctrl == CTRL_SAT) {
+            mItem.setSaturation(v);
         } else {
             mItem.setKelvin(v);
         }
@@ -364,17 +361,28 @@ class HomeAssistantLightView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    //! Decide which arcs to show from the light's capabilities.
+    //! Is the light using this control? Brightness always, the colour arcs (hue and
+    //! saturation) and the white arc are alternatives depending on the light's mode.
+    //
+    private function isInUse(ctrl as Lang.Number) as Lang.Boolean {
+        return (ctrl == CTRL_BRIGHT) || ((ctrl == CTRL_TEMP) == mItem.isTempMode());
+    }
+
+    //! Decide which arcs to show: those the menu item asks for that the light supports.
     //
     private function buildControls() as Void {
-        var c = [] as Lang.Array<Lang.Number>;
-        if (mItem.hasBrightness()) {
+        var c    = [] as Lang.Array<Lang.Number>;
+        var want = mItem.getControls();
+        if (mItem.hasBrightness() && (want & (1 << CTRL_BRIGHT)) != 0) {
             c.add(CTRL_BRIGHT);
         }
-        if (mItem.hasColour()) {
+        if (mItem.hasColour() && (want & (1 << CTRL_COLOUR)) != 0) {
             c.add(CTRL_COLOUR);
         }
-        if (mItem.hasTemp()) {
+        if (mItem.hasColour() && (want & (1 << CTRL_SAT)) != 0) {
+            c.add(CTRL_SAT);
+        }
+        if (mItem.hasTemp() && (want & (1 << CTRL_TEMP)) != 0) {
             c.add(CTRL_TEMP);
         }
         mControls = c;
@@ -413,6 +421,8 @@ class HomeAssistantLightView extends WatchUi.View {
             return scBrightSteps;
         } else if (ctrl == CTRL_COLOUR) {
             return scHueSteps;
+        } else if (ctrl == CTRL_SAT) {
+            return scSatSteps;
         }
         var s = (mItem.getMaxKelvin() - mItem.getMinKelvin()) / scKelvinStep + 1;
         return s < 2 ? 2 : (s > scMaxTemps ? scMaxTemps : s);
@@ -425,6 +435,8 @@ class HomeAssistantLightView extends WatchUi.View {
             return ((i + 1) * 100) / steps;
         } else if (ctrl == CTRL_COLOUR) {
             return (i * 360) / steps;
+        } else if (ctrl == CTRL_SAT) {
+            return (i * 100) / (steps - 1);
         }
         var min = mItem.getMinKelvin();
         return min + ((mItem.getMaxKelvin() - min) * i) / (steps - 1);
@@ -438,6 +450,8 @@ class HomeAssistantLightView extends WatchUi.View {
             i = (mItem.getBrightness() * steps * 2 + 100) / 200 - 1;
         } else if (ctrl == CTRL_COLOUR) {
             i = ((mItem.getHue() % 360) * steps * 2 + 360) / 720 % steps;
+        } else if (ctrl == CTRL_SAT) {
+            i = (mItem.getSaturation() * (steps - 1) * 2 + 100) / 200;
         } else {
             var min   = mItem.getMinKelvin();
             var range = mItem.getMaxKelvin() - min;
@@ -450,7 +464,7 @@ class HomeAssistantLightView extends WatchUi.View {
     //
     private function lightColour() as Lang.Number {
         if (mItem.hasColour() && !mItem.isTempMode()) {
-            return hueToRgb(mItem.getHue());
+            return saturate(hueToRgb(mItem.getHue()), mItem.getSaturation());
         } else if (mItem.hasTemp()) {
             return kelvinToRgb(mItem.getKelvin());
         }
@@ -463,6 +477,9 @@ class HomeAssistantLightView extends WatchUi.View {
             return scale(colour, 40 + (215 * (i + 1)) / steps);
         } else if (ctrl == CTRL_COLOUR) {
             return hueToRgb(valueOf(ctrl, i, steps));
+        } else if (ctrl == CTRL_SAT) {
+            // From white to the light's hue at full saturation.
+            return saturate(hueToRgb(mItem.getHue()), valueOf(ctrl, i, steps));
         }
         return kelvinToRgb(valueOf(ctrl, i, steps));
     }
@@ -524,6 +541,17 @@ class HomeAssistantLightView extends WatchUi.View {
         return a + ((b - a) * f) / n;
     }
 
+    //! Blend a colour towards white: `s` is the saturation in percent, 0 gives white.
+    //
+    private function saturate(c as Lang.Number, s as Lang.Number) as Lang.Number {
+        var r = (c >> 16) & 0xFF;
+        var g = (c >>  8) & 0xFF;
+        var b =  c        & 0xFF;
+        return ((255 - ((255 - r) * s) / 100) << 16) |
+               ((255 - ((255 - g) * s) / 100) <<  8) |
+                (255 - ((255 - b) * s) / 100);
+    }
+
     //! Scale a colour's channels by `s`/255.
     //
     private function scale(c as Lang.Number, s as Lang.Number) as Lang.Number {
@@ -550,7 +578,7 @@ class HomeAssistantLightView extends WatchUi.View {
 
 //! Input handling for the light controller.
 //!
-//! * Buttons: Start moves the focus (power, brightness, colour, white), Up/Down adjust
+//! * Buttons: Start moves the focus (power, then each arc in turn), Up/Down adjust
 //!   the focused control (on power: Up is on, Down is off), Back leaves.
 //! * Touch: tap or drag along an arc to set it, tap the centre to toggle power, swipe
 //!   up/down to adjust the last control touched, swipe right to leave. Dragging needs
