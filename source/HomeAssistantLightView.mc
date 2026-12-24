@@ -334,12 +334,9 @@ class HomeAssistantLightView extends WatchUi.View {
         }
         setValue(mControls[c], i, steps);
         if (end) {
+            // Sent after the usual debounce delay, so that a drag that turns out to be
+            // the "back" gesture can still be undone, see HomeAssistantLightDelegate.leave().
             mDragCtrl = -1;
-            // Send now rather than after the debounce delay.
-            if (mTimer != null) {
-                mTimer.stop();
-            }
-            mItem.flush();
         }
         return true;
     }
@@ -742,7 +739,7 @@ class HomeAssistantLightDelegate extends WatchUi.InputDelegate {
     private var mTimer   as QuitTimer;
     // An arc was dragged, so ignore the up/down swipe that may be reported as the drag ends.
     private var mDragged as Lang.Boolean = false;
-    // When the last tap was handled, see leave().
+    // When the last tap or drag event was handled, see leave().
     private var mTapAt   as Lang.Number = -HomeAssistantLightView.scUndoMs;
 
     function initialize(view as HomeAssistantLightView) {
@@ -790,7 +787,10 @@ class HomeAssistantLightDelegate extends WatchUi.InputDelegate {
         mTimer.reset();
         var xy   = evt.getCoordinates();
         var type = evt.getType();
+        // A drag may be the start of the "back" gesture, so it can be undone like a tap.
+        mTapAt = System.getTimer();
         if (type == WatchUi.DRAG_TYPE_START) {
+            mView.getItem().saveUndo();
             mDragged = mView.dragStart(xy[0], xy[1]);
             return mDragged;
         }
@@ -818,9 +818,10 @@ class HomeAssistantLightDelegate extends WatchUi.InputDelegate {
         return true;
     }
 
-    //! Return to the menu. Some devices report a tap as well as the "back" gesture
-    //! (swipe right from the edge of the screen), so a tap just before leaving is
-    //! taken to be part of that gesture and undone rather than sent.
+    //! Return to the menu. Some devices report a tap or a drag as well as the "back"
+    //! gesture (swipe right from the edge of the screen), and the edge is where the
+    //! arcs are. So a tap or drag just before leaving is taken to be part of that
+    //! gesture and undone rather than sent.
     //
     private function leave() as Void {
         if (System.getTimer() - mTapAt < HomeAssistantLightView.scUndoMs) {
