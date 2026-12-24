@@ -82,6 +82,10 @@ Please don't:
 
 * Use reviews with a poor score to explain your issue, we will be less inclined to support you. The problem is usually user error and you won't return to amend your review. This will earn you a [scathing reply](#reviews-hall-of-fame) from the developers.
 
+<img src="images/etiquette/2026-12-22_Fenix6_black_screen.png" width="70%" title="I often encounter a bug on my Fenix ​​6 Pro! The screen frequently stays black when I try to open it!">
+
+Translates to _"I often encounter a bug on my Fenix ​​6 Pro! The screen frequently stays black when I try to open it!"_
+
 Best!
 
 * Make changes to the documentation, language support or source code and submit a [pull request](https://github.com/house-of-abbey/GarminHomeAssistant/pulls) to merge into the product repository. The authors are delighted to have benefitted from talented users who have made the product better and now use those improvements themselves.
