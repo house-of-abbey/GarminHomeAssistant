@@ -54,6 +54,8 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
     private var mDirtyBright as Lang.Boolean = false;
     private var mDirtyColour as Lang.Boolean = false;
     private var mLastLocal   as Lang.Number  = -scLocalHoldMs;
+    // The state before the last tap, kept so that tap can be undone, see saveUndo().
+    private var mUndo        as Lang.Array<Lang.Number or Lang.Boolean>?;
 
     //! Class Constructor
     //!
@@ -154,6 +156,33 @@ class HomeAssistantLightMenuItem extends HomeAssistantMenuItem {
         mIsTempMode  = true;
         mDirtyColour = true;
         turnedOn();
+    }
+
+    //! Remember the current state, so the next change can be undone with undo().
+    //
+    function saveUndo() as Void {
+        mUndo = [mIsOn, mBrightness, mHue, mSaturation, mKelvin, mIsTempMode,
+                 mDirtyPower, mDirtyBright, mDirtyColour];
+    }
+
+    //! Restore the state remembered by saveUndo(), including whether it still needs
+    //! sending, so a change that was never wanted is never sent.
+    //
+    function undo() as Void {
+        var u = mUndo;
+        if (u != null) {
+            mIsOn        = u[0] as Lang.Boolean;
+            mBrightness  = u[1] as Lang.Number;
+            mHue         = u[2] as Lang.Number;
+            mSaturation  = u[3] as Lang.Number;
+            mKelvin      = u[4] as Lang.Number;
+            mIsTempMode  = u[5] as Lang.Boolean;
+            mDirtyPower  = u[6] as Lang.Boolean;
+            mDirtyBright = u[7] as Lang.Boolean;
+            mDirtyColour = u[8] as Lang.Boolean;
+            mUndo        = null;
+            updateSubLabel();
+        }
     }
 
     //! Any attribute change implies `light.turn_on`.

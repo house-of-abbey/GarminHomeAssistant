@@ -32,16 +32,16 @@ class HomeAssistantGroupMenuItem extends HomeAssistantMenuItem {
             :alignment as WatchUi.MenuItem.Alignment
         }?
     ) {
+        // Copy rather than add the icon to 'options', which is shared by all the menu
+        // items and would otherwise give them all this icon.
+        var opts = { :icon => icon };
         if (options != null) {
-            options[:icon] = icon;
-        } else {
-            options = { :icon => icon };
+            opts[:alignment] = options[:alignment];
         }
-
         HomeAssistantMenuItem.initialize(
             definition.get("name") as Lang.String,
             template,
-            options
+            opts
         );
 
         mMenu = new HomeAssistantView(definition, null);

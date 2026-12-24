@@ -802,7 +802,7 @@
             "controls": {
               "type": "array",
               "title": "Controls",
-              "description": "The arcs to show around the power button, in a fixed order. Arcs the light does not support are left out. Defaults to brightness, colour and temperature. 'saturation' adjusts the colour from white to the hue chosen on the colour arc.",
+              "description": "The controls to show around the power button, in a fixed order. Controls the light does not support are left out. Defaults to all of them. 'saturation' adjusts the colour from white to the hue chosen on the colour arc. On a light with both colour and white LEDs, 'colour' and 'temperature' share one arc of hues followed by whites.",
               "items": {
                 "type": "string",
                 "enum": [
@@ -812,12 +812,7 @@
                   "temperature"
                 ]
               },
-              "uniqueItems": true,
-              "default": [
-                "brightness",
-                "colour",
-                "temperature"
-              ]
+              "uniqueItems": true
             },
             "data": {
               "type": "object",

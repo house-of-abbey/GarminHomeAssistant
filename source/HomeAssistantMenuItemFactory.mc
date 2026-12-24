@@ -326,10 +326,11 @@ class HomeAssistantMenuItemFactory {
         } else {
             data["entity_id"] = entity_id;
         }
-        // The arcs to show, one bit per HomeAssistantLightView.CTRL_* value. By default
-        // brightness, colour and white, as far as the light supports them.
+        // The arcs to show, one bit per HomeAssistantLightView.scCtrl* value. By default
+        // all of them, as far as the light supports them.
         var controls = (1 << HomeAssistantLightView.scCtrlBright) |
                        (1 << HomeAssistantLightView.scCtrlColour) |
+                       (1 << HomeAssistantLightView.scCtrlSat)    |
                        (1 << HomeAssistantLightView.scCtrlTemp);
         var list = (tap_action != null) ? tap_action.get("controls") as Lang.Array? : null;
         if (list != null) {
@@ -349,11 +350,12 @@ class HomeAssistantMenuItemFactory {
                 :locY  => WatchUi.LAYOUT_VALIGN_CENTER
             });
         }
-        var options = { :icon => mLightTypeIcon };
+        var options = {};
         var keys = mMenuItemOptions.keys();
         for (var i = 0; i < keys.size(); i++) {
             options[keys[i]] = mMenuItemOptions.get(keys[i]);
         }
+        options[:icon] = mLightTypeIcon;
         return new HomeAssistantLightMenuItem(
             label,
             template,
