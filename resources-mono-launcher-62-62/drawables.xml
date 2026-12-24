@@ -1,0 +1,33 @@
+<!--
+
+   Distributed under MIT Licence
+     See https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/LICENSE
+
+
+   GarminHomeAssistant is a Garmin IQ application written in Monkey C and routinely
+   tested on a Venu 2 device. The source code is provided at:
+              https://github.com/house-of-abbey/GarminHomeAssistant
+
+   P A Abbey & J D Abbey & Someone0nEarth, 31 October 2023
+
+-->
+
+<!-- Black and white icons, so there is no dithering and no transparency. They are drawn by hand,
+     "launcherIconResize.py" neither creates nor deletes this directory. -->
+<drawables>
+    <!-- Shown by the Glance list, which draws it on a white disc, but one pixel too far to the left.
+         With any other background colour the edge of that disc is visible as a white line. -->
+    <bitmap id="LauncherIcon" filename="launcher.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
+    <!-- Shown by the application's own menus, instead of the launcher icon. -->
+    <bitmap id="MenuIcon" filename="menu.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
+</drawables>

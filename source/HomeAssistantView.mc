@@ -38,6 +38,7 @@ class HomeAssistantView extends WatchUi.Menu2 {
             options[:title] = definition.get("title") as Lang.String;
         }
         WatchUi.Menu2.initialize(options);
+        setMenuIcon();
 
         var items = definition.get("items") as Lang.Array<Lang.Dictionary>;
         for (var i = 0; i < items.size(); i++) {
@@ -212,6 +213,30 @@ class HomeAssistantView extends WatchUi.Menu2 {
                 }
             }
         }
+    }
+
+    //! The icon for `setMenuIcon()`. It is shared, as each group has a menu and memory is short.
+    //
+    (:menuIcon)
+    private static var mMenuIcon as WatchUi.BitmapResource? = null;
+
+    //! Show the menu's own icon in the round sub-window, which otherwise has the launcher icon.
+    //
+    (:menuIcon)
+    private function setMenuIcon() as Void {
+        // Some variants of these devices only have API level 3.2, but `setIcon()` needs 3.4.
+        if (self has :setIcon) {
+            if (mMenuIcon == null) {
+                mMenuIcon = WatchUi.loadResource(Rez.Drawables.MenuIcon) as WatchUi.BitmapResource;
+            }
+            setIcon(mMenuIcon);
+        }
+    }
+
+    //! Leave the launcher icon in the round sub-window, for devices without a menu icon.
+    //
+    (:noMenuIcon)
+    private function setMenuIcon() as Void {
     }
 
     //! Overrides `WatchUi.Menu2.addItem()` so that, while the type icons are hidden, a
