@@ -1,0 +1,16 @@
+<svg height="26" viewBox="0 0 960 960" width="26" xmlns="http://www.w3.org/2000/svg">
+<style id="colours">
+    .colour1 { color: #0091ff; }
+    .colour2 { color: #00ccff; }
+  </style>
+<style>
+    .colour1 { stroke: currentColor; }
+    .colour2 { fill: currentColor; }
+  </style>
+<circle class="colour1" cx="480" cy="390" fill-opacity="0.0" r="290" stroke-width="60"/>
+<g class="colour2">
+<circle cx="480" cy="390" r="130"/>
+<rect height="70" rx="35" ry="35" width="280" x="340" y="700"/>
+<rect height="70" rx="35" ry="35" width="180" x="390" y="810"/>
+</g>
+</svg>

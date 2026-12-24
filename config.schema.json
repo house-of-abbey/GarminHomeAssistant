@@ -779,9 +779,68 @@
       ],
       "additionalProperties": false
     },
+    "light": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "type": {
+          "$ref": "#/$defs/type",
+          "const": "light"
+        },
+        "content": {
+          "$ref": "#/$defs/content"
+        },
+        "entity": {
+          "$ref": "#/$defs/entity"
+        },
+        "tap_action": {
+          "title": "Tap Action",
+          "description": "Light controller definition. The controller shows the arcs listed in 'controls' that the light supports according to its 'supported_color_modes', and calls 'light.turn_on' or 'light.turn_off' as they are changed.",
+          "properties": {
+            "controls": {
+              "type": "array",
+              "title": "Controls",
+              "description": "The arcs to show around the power button, in a fixed order. Arcs the light does not support are left out. Defaults to brightness, colour and temperature. 'saturation' adjusts the colour from white to the hue chosen on the colour arc.",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "brightness",
+                  "colour",
+                  "saturation",
+                  "temperature"
+                ]
+              },
+              "uniqueItems": true,
+              "default": [
+                "brightness",
+                "colour",
+                "temperature"
+              ]
+            },
+            "data": {
+              "type": "object",
+              "title": "Additional action data",
+              "description": "Fixed Home Assistant service data merged into every 'light.turn_on' call, e.g. 'transition'."
+            }
+          },
+          "additionalProperties": false
+        },
+        "enabled": {
+          "$ref": "#/$defs/enabled"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "entity"
+      ],
+      "additionalProperties": false
+    },
     "type": {
       "title": "Menu item type",
-      "description": "One of 'info', 'tap', 'toggle', 'group', 'numeric' or 'select'."
+      "description": "One of 'info', 'tap', 'toggle', 'group', 'numeric', 'select' or 'light'."
     },
     "items": {
       "type": "array",
@@ -949,10 +1008,21 @@
             "entity": "input_select.example",
             "tap_action": {
               "options": [
-                { "value": "option_a", "label": "Option A" },
-                { "value": "option_b", "label": "Option B" }
+                {
+                  "value": "option_a",
+                  "label": "Option A"
+                },
+                {
+                  "value": "option_b",
+                  "label": "Option B"
+                }
               ]
             }
+          },
+          {
+            "name": "Lamp colour",
+            "type": "light",
+            "entity": "light.example"
           }
         ],
         "allOf": [
@@ -966,7 +1036,8 @@
                   "info",
                   "group",
                   "numeric",
-                  "select"
+                  "select",
+                  "light"
                 ]
               }
             }
@@ -1047,6 +1118,18 @@
                         },
                         "then": {
                           "$ref": "#/$defs/select"
+                        },
+                        "else": {
+                          "if": {
+                            "properties": {
+                              "type": {
+                                "const": "light"
+                              }
+                            }
+                          },
+                          "then": {
+                            "$ref": "#/$defs/light"
+                          }
                         }
                       }
                     }
