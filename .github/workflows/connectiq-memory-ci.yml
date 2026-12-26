@@ -56,7 +56,7 @@ jobs:
           REPORT_DIR="${RUNNER_TEMP}/report-${{ matrix.device }}"
           mkdir -p "$REPORT_DIR"
 
-          cat <<EOF > "${REPORT_DIR}/result.json"
+          cat <<EOF > "${REPORT_DIR}/result-${{ matrix.device }}.json"
           {
             "device": "${{ matrix.device }}",
             "status": "${STATUS}",
@@ -77,7 +77,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ciq-memory-${{ matrix.device }}
-          path: ${{ runner.temp }}/report-${{ matrix.device }}/result.json
+          path: ${{ runner.temp }}/report-${{ matrix.device }}/result-${{ matrix.device }}.json
           if-no-files-found: warn
 
       - name: Fail PR check if simulation failed
