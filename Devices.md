@@ -26,11 +26,11 @@ As a worked example, for Ver 3.6 working on an `instinct2x` device:
 | Free after fetching menu definition  |         15,792 |       12,624 |
 | Free after construction              |            936 |       14,856 |
 
-Our test menu presently contains a mix of 28 items, consisting of nested group, toggle, tap, info and numeric items with templates. So each item requires (12,624 + 14,856) / 28 = 982 bytes.
+Our local test menu presently contains a mix of 28 items, consisting of nested group, toggle, tap, info and numeric items with templates. So each item requires (12,624 + 14,856) / 28 = 982 bytes.
 
 ## Glance Memory Usage
 
-The Glance view memory statistics (in bytes, in simulation) are:
+The Glance view memory statistics (in bytes, in simulation) for Ver 3.21 are:
 
 | Measure   | `venu2` | `instinct3solar45mm` |
 |:----------|--------:|---------------------:|
@@ -40,16 +40,34 @@ The Glance view memory statistics (in bytes, in simulation) are:
 
 There is no opportunity in the code to intervene when the Glance view runs out of memory, and no way to catch this fatal error. Nor is there any way to disable the Glance view on a device by device basis. So watch out for the following on devices with only 32 kB of Glance memory:
 
- * The whole of `HomeAssistantApp` is always loaded into the Glance view as it is the application's entry point. Code that is not required for a Glance view is better placed in another class.
- * A class is loaded as a whole if it, or any of its members, is annotated with `(:glance)`.
+* The whole of `HomeAssistantApp` is always loaded into the Glance view as it is the application's entry point. Code that is not required for a Glance view is better placed in another class.
+* A class is loaded as a whole if it, or any of its members, is annotated with `(:glance)`.
 
 Of the devices listed below with 32 kB of Glance memory, only `instinct3solar45mm`, `instincte40mm` and `instincte45mm` support a Glance view for an application like this one. For the others the compiler reports that the application type "_does not support glances_". These three devices have their own [simpler Glance view](examples/Glance.md#instinct-3-solar-and-instinct-e), selected by `excludeAnnotations` in [monkey.jungle](monkey.jungle).
 
 This problem has been explored via a [Github issue](https://github.com/house-of-abbey/GarminHomeAssistant/issues/347).
 
+## Repeatable Testing
+
+We have not yet developed a standard memory test and automated reporting in CI. This task is open for contributions. Any test menu would need to only include entities known to be available on all Home Assistant instances, e.g. weather and sun entities.
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/house-of-abbey/GarminHomeAssistant/main/config.schema.json",
+  "title": "Home",
+  "items": [
+    {
+      "name": "Sun",
+      "type": "info",
+      "content": "{{ state_translated('sun.sun') }}"
+    }
+  ]
+}
+```
+
 ## Garmin Devices
 
-The following table details all the devices as at March 2026 and whether they are supported by Garmin HomeAssistant. The available application and glance memory is also detailed so that it can be compared to an application version listed above. Of particular concern are the 'Instinct' range of devices, being the smallest we currently support. New feature requests are now being vetted against how they might affect our ability to support the 'Instinct' range of devices. At some point support may have to be withdrawn in order to allow the Garmin HomeAssistant application to grow further.
+The following table details all the devices as at December 2026 and whether they are supported by Garmin HomeAssistant. The available application and glance memory is also detailed so that it can be compared to an application version listed above. Of particular concern are the 'Instinct' range of devices, being the smallest we currently support. New feature requests are now being vetted against how they might affect our ability to support the 'Instinct' range of devices. At some point support may have to be withdrawn in order to allow the Garmin HomeAssistant application to grow further.
 
 | Device                     | Supported | Application Memory | Glance Memory |
 |:---------------------------|:---------:|-------------------:|--------------:|
