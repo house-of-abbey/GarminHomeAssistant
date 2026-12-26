@@ -22,48 +22,31 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Inject config_url into Connect IQ properties
-        env:
-          CONFIG_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.head_ref || github.ref_name }}/config.small.json
-        shell: bash
-        run: |
-          set -euo pipefail
-          PROP_FILE=$(find resources -type f -name '*properties*.xml' | head -n 1 || true)
-          test -n "$PROP_FILE"
-          python3 - "$PROP_FILE" "$CONFIG_URL" <<'PY'
-          import sys, xml.etree.ElementTree as ET
-          path, url = sys.argv[1], sys.argv[2]
-          tree = ET.parse(path)
-          root = tree.getroot()
-          for prop in root.findall('.//property[@id="config_url"]'):
-              prop.text = url
-          tree.write(path, encoding='utf-8', xml_declaration=True)
-          PY
-          grep -q 'id="config_url"' "$PROP_FILE"
-      
       - name: Remove WebLog.mc
         run: |
           mv source/WebLog.mc source/WebLog.mc.disabled
 
       - name: Run Connect IQ Tester
         id: ciq_test
-        uses: matco/action-connectiq-tester@v1
+        uses: josephabbey/action-connectiq-tester@v2
         continue-on-error: true
         with:
           device: ${{ matrix.device }}
+          settings: HOMEASSISTANT.SET
+          typecheck: '0'
+          mode: app
+          timeout: '30'
+          log-pattern: 'HomeAssistantApp onReturnFetchMenuConfig\(\) Memory: total=[0-9]+, used=[0-9]+, free=[0-9]+'
 
       - name: Extract app memory usage
         id: mem_parse
         shell: bash
         run: |
           set -euo pipefail
-          LOG_FILE="${RUNNER_TEMP}/ciq-${{ matrix.device }}.log"
-          touch "$LOG_FILE"
+          LOG_FILE="${{ steps.ciq_test.outputs.log-file }}"
+          LOG_FILE="${LOG_FILE:-connectiq-tester.log}"
 
-          find . -maxdepth 4 -type f \( -iname "*log*" -o -iname "*.txt" \) \
-            ! -path "./.git/*" -exec head -n 500 {} + >> "$LOG_FILE" 2>/dev/null || true
-
-          MEM_LINE=$(grep -oE 'HomeAssistantApp onReturnFetchMenuConfig\(\) Memory: total=[0-9]+, used=[0-9]+, free=[0-9]+' "$LOG_FILE" | tail -n 1 || true)
+          MEM_LINE=$(grep -oE 'HomeAssistantApp onReturnFetchMenuConfig\(\) Memory: total=[0-9]+, used=[0-9]+, free=[0-9]+' "$LOG_FILE" 2>/dev/null | tail -n 1 || true)
 
           TOTAL=$(echo "$MEM_LINE" | sed -n 's/.*total=\([0-9]*\).*/\1/p')
           USED=$(echo "$MEM_LINE" | sed -n 's/.*used=\([0-9]*\).*/\1/p')
