@@ -54,7 +54,11 @@ We have not yet developed a standard memory test and automated reporting in CI. 
 ```json
 {
   "$schema": "https://raw.githubusercontent.com/house-of-abbey/GarminHomeAssistant/main/config.schema.json",
-  "title": "Home",
+  "title": "Small",
+  "glance": {
+    "type": "info",
+    "content": "Sun: {{ state_translated('sun.sun') }}"
+  },
   "items": [
     {
       "name": "Sun",
