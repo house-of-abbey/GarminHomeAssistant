@@ -39,6 +39,7 @@
 - [ ] Breaking change (fix/feature causing existing functionality to break)
 - [ ] Code quality improvements to existing code or addition of tests (refactoring, typing, performance, etc.)
 - [ ] Developer tooling (Eg. translation, web editor and continuous integration)
+- [ ] Manual translations (ignore the rest of the checklist.)
 
 ## Additional information
 <!--
