@@ -1,0 +1,170 @@
+name: Connect IQ Memory CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulate-memory:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        device:
+          - venu2
+          - instinct2
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Inject config_url into Connect IQ properties
+        env:
+          CONFIG_URL: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.head_ref || github.ref_name }}/config.small.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROP_FILE=$(find resources -type f -name '*properties*.xml' | head -n 1 || true)
+          test -n "$PROP_FILE"
+          python3 - "$PROP_FILE" "$CONFIG_URL" <<'PY'
+          import sys, xml.etree.ElementTree as ET
+          path, url = sys.argv[1], sys.argv[2]
+          tree = ET.parse(path)
+          root = tree.getroot()
+          for prop in root.findall('.//property[@id="config_url"]'):
+              prop.text = url
+          tree.write(path, encoding='utf-8', xml_declaration=True)
+          PY
+          grep -q 'id="config_url"' "$PROP_FILE"
+
+      - name: Run Connect IQ Tester
+        id: ciq_test
+        uses: matco/action-connectiq-tester@v1
+        continue-on-error: true
+        with:
+          device: ${{ matrix.device }}
+
+      - name: Extract app memory usage
+        id: mem_parse
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="${RUNNER_TEMP}/ciq-${{ matrix.device }}.log"
+          touch "$LOG_FILE"
+
+          find . -maxdepth 4 -type f \( -iname "*log*" -o -iname "*.txt" \) \
+            ! -path "./.git/*" -exec head -n 500 {} + >> "$LOG_FILE" 2>/dev/null || true
+
+          MEM_LINE=$(grep -oE 'HomeAssistantApp onReturnFetchMenuConfig\(\) Memory: total=[0-9]+, used=[0-9]+, free=[0-9]+' "$LOG_FILE" | tail -n 1 || true)
+
+          TOTAL=$(echo "$MEM_LINE" | sed -n 's/.*total=\([0-9]*\).*/\1/p')
+          USED=$(echo "$MEM_LINE" | sed -n 's/.*used=\([0-9]*\).*/\1/p')
+          FREE=$(echo "$MEM_LINE" | sed -n 's/.*free=\([0-9]*\).*/\1/p')
+
+          STATUS="${{ steps.ciq_test.outputs.status }}"
+          REPORT_DIR="${RUNNER_TEMP}/report-${{ matrix.device }}"
+          mkdir -p "$REPORT_DIR"
+
+          cat <<EOF > "${REPORT_DIR}/result.json"
+          {
+            "device": "${{ matrix.device }}",
+            "status": "${STATUS}",
+            "total": "${TOTAL:-N/A}",
+            "used": "${USED:-N/A}",
+            "free": "${FREE:-N/A}"
+          }
+          EOF
+
+          {
+            echo "### Device: \`${{ matrix.device }}\`"
+            echo "- Action status: \`${STATUS}\`"
+            echo "- Memory: total=\`${TOTAL:-N/A}\`, used=\`${USED:-N/A}\`, free=\`${FREE:-N/A}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload device memory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ciq-memory-${{ matrix.device }}
+          path: ${{ runner.temp }}/report-${{ matrix.device }}/result.json
+          if-no-files-found: warn
+
+      - name: Fail PR check if simulation failed
+        if: steps.ciq_test.outputs.status != 'success'
+        run: exit 1
+
+  comment-pr:
+    needs: simulate-memory
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+
+    steps:
+      - name: Download all device reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ciq-memory-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/reports
+
+      - name: Upsert PR comment with memory usage
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+
+            const marker = '<!-- connectiq-memory-ci -->';
+            const reportsDir = path.join(process.env.RUNNER_TEMP, 'reports');
+            const rows = [];
+
+            if (fs.existsSync(reportsDir)) {
+              const files = fs.readdirSync(reportsDir).filter(f => f.endsWith('.json')).sort();
+              for (const file of files) {
+                const data = JSON.parse(fs.readFileSync(path.join(reportsDir, file), 'utf8'));
+                const icon = data.status === 'success' ? '✅' : '❌';
+                rows.push(
+                  `| \`${data.device}\` | ${icon} \`${data.status}\` | ${data.total} | ${data.used} | ${data.free} |`
+                );
+              }
+            }
+
+            const body = [
+              marker,
+              '### Connect IQ Memory Usage',
+              '',
+              '| Device | Status | Total | Used | Free |',
+              '| --- | --- | --- | --- | --- |',
+              ...(rows.length ? rows : ['| _none_ | ❌ `missing` | N/A | N/A | N/A |']),
+              '',
+              `_Source: \`HomeAssistantApp onReturnFetchMenuConfig()\` on commit \`${context.sha.slice(0, 7)}\`_`
+            ].join('\n');
+
+            const prNumber = context.payload.pull_request.number;
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber
+            });
+
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body
+              });
+            }
