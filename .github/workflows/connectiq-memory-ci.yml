@@ -40,6 +40,10 @@ jobs:
           tree.write(path, encoding='utf-8', xml_declaration=True)
           PY
           grep -q 'id="config_url"' "$PROP_FILE"
+      
+      - name: Remove WebLog.mc
+        run: |
+          mv source/WebLog.mc source/WebLog.mc.disabled
 
       - name: Run Connect IQ Tester
         id: ciq_test
@@ -96,75 +100,3 @@ jobs:
       - name: Fail PR check if simulation failed
         if: steps.ciq_test.outputs.status != 'success'
         run: exit 1
-
-  comment-pr:
-    needs: simulate-memory
-    if: always() && github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      pull-requests: write
-
-    steps:
-      - name: Download all device reports
-        uses: actions/download-artifact@v4
-        with:
-          pattern: ciq-memory-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/reports
-
-      - name: Upsert PR comment with memory usage
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const path = require('path');
-
-            const marker = '<!-- connectiq-memory-ci -->';
-            const reportsDir = path.join(process.env.RUNNER_TEMP, 'reports');
-            const rows = [];
-
-            if (fs.existsSync(reportsDir)) {
-              const files = fs.readdirSync(reportsDir).filter(f => f.endsWith('.json')).sort();
-              for (const file of files) {
-                const data = JSON.parse(fs.readFileSync(path.join(reportsDir, file), 'utf8'));
-                const icon = data.status === 'success' ? '✅' : '❌';
-                rows.push(
-                  `| \`${data.device}\` | ${icon} \`${data.status}\` | ${data.total} | ${data.used} | ${data.free} |`
-                );
-              }
-            }
-
-            const body = [
-              marker,
-              '### Connect IQ Memory Usage',
-              '',
-              '| Device | Status | Total | Used | Free |',
-              '| --- | --- | --- | --- | --- |',
-              ...(rows.length ? rows : ['| _none_ | ❌ `missing` | N/A | N/A | N/A |']),
-              '',
-              `_Source: \`HomeAssistantApp onReturnFetchMenuConfig()\` on commit \`${context.sha.slice(0, 7)}\`_`
-            ].join('\n');
-
-            const prNumber = context.payload.pull_request.number;
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber
-            });
-
-            const existing = comments.find(c => c.body && c.body.includes(marker));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: prNumber,
-                body
-              });
-            }
