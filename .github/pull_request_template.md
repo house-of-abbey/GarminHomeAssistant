@@ -5,7 +5,7 @@
 
 ## General
 
-- [ ] I have read [CONTRIBUTING.md](https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/CONTRIBUTING.md)
+- [ ] I have read [CONTRIBUTING.md](https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/CONTRIBUTING.md).
 
 ## Breaking change
 <!--
@@ -68,6 +68,7 @@
 - [ ] Any generated code has been carefully reviewed for correctness and compliance with project standards.
 - [ ] Documentation has been created or updated.
 - [ ] Where a new feature is proposed it includes simple examples of JSON extracts to demonstrate it.
+- [ ] I have considered how my changes [affect old and smaller devices](https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/Devices.md).
 
 <!--
   Thank you for contributing!

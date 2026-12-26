@@ -218,3 +218,7 @@ The following table details all the devices as at March 2026 and whether they ar
 | vivoactive6                |     Y     |           786,432  |        65,536  |
 | vivoactive_hr              |     N     |           131,072  |                |
 | vivolife                   |     N     |                    |                |
+
+## Credits
+
+With thanks to [@fastiuk](https://github.com/fastiuk) for contributions that have reduced the code footprint so the Instinct devices are less strained.

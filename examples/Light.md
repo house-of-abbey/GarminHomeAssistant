@@ -93,3 +93,7 @@ Any fixed `data` is merged into every `light.turn_on` call, for example a transi
 
 * Changes are sent as they are made, so `confirm`, `pin` and `exit` are not available on this menu item type.
 * Wi-Fi/LTE execution is not supported, the controller needs the phone connection.
+
+## Credits
+
+With thanks to [@aalaei](https://github.com/aalaei) for contributing this solution.
