@@ -124,8 +124,10 @@ class BackgroundServiceDelegate extends System.ServiceDelegate {
     ) as Void {
         if (!System.getDeviceSettings().phoneConnected) {
             // System.println("BackgroundServiceDelegate onActivityCompleted(): No Phone connection, skipping API call.");
+            Background.exit(null);
         } else if (!System.getDeviceSettings().connectionAvailable) {
             // System.println("BackgroundServiceDelegate onActivityCompleted(): No Internet connection, skipping API call.");
+            Background.exit(null);
         } else {
             // Ensure we're logging completion, i.e. ignore 'activity' parameter
             // System.println("BackgroundServiceDelegate onActivityCompleted(): Event triggered");
@@ -138,8 +140,10 @@ class BackgroundServiceDelegate extends System.ServiceDelegate {
     function onTemporalEvent() as Void {
         if (!System.getDeviceSettings().phoneConnected) {
             // System.println("BackgroundServiceDelegate onTemporalEvent(): No Phone connection, skipping API call.");
+            Background.exit(null);
         } else if (!System.getDeviceSettings().connectionAvailable) {
             // System.println("BackgroundServiceDelegate onTemporalEvent(): No Internet connection, skipping API call.");
+            Background.exit(null);
         } else {
             var activity     = null;
             var sub_activity = null;
