@@ -362,7 +362,7 @@ class HomeAssistantMenuUpdater {
                                 disableMenuCheck();
                             } else {
                                 // Assume sufficient memory, but the response code might still turn the automatic check off.
-                                mApp.fetchMenuConfigBasic(method(:onReturnCheckMenuConfig));
+                                HomeAssistantMenuLoader.fetchMenuConfigBasic(method(:onReturnCheckMenuConfig));
                             }
                         } else {
                             var delay = Settings.getPollDelay();
