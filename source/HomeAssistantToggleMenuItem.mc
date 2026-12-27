@@ -283,8 +283,7 @@ class HomeAssistantToggleMenuItem extends WatchUi.ToggleMenuItem {
     //! @param b Boolean Desired state: true to turn on, false to turn off.
     //
     function callAction(b as Lang.Boolean) as Void {
-        var hasTouchScreen = System.getDeviceSettings().isTouchScreen;
-        if (mPin && hasTouchScreen) {
+        if (mPin && ($ has :HomeAssistantPinConfirmationView) && ($ has :HomeAssistantPinConfirmationDelegate)) {
             // Undo the toggle
             setEnabled(!isEnabled());
 

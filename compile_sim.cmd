@@ -83,11 +83,12 @@ rem -z,--rez <arg>                    Resource files (deprecated)
 
 rem %SDK_PATH%\monkeydo.bat
 rem Usage: monkeydo executable device_id [/n] [/a additional_file] [/t | /t test_name]
-rem     executable - A Connect IQ executable to run.
-rem     device_id  - The device to simulate.
-rem     n          - When provided, the app will be run in Native Pairing mode
-rem     additional_file - ehen providing the additionalFile flag you must specify one or more additional files to send to the simulator in the form of "<source>;<dest>".
-rem     test_name  - When providing the test flag you may specify a one or more test names.
+rem     executable      - A Connect IQ executable to run.
+rem     device_id       - The device to simulate.
+rem     n               - When provided, the app will be run in Native Pairing mode
+rem     additional_file - when providing the additionalFile flag you must specify one or more additional
+rem                       files to send to the simulator in the form of "<source>;<dest>".
+rem     test_name       - When providing the test flag you may specify a one or more test names.
 
 title Compiling for %DEVICE%
 

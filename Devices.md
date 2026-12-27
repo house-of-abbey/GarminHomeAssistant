@@ -64,10 +64,17 @@ We have not yet developed a standard memory test and automated reporting in CI. 
       "name": "Sun",
       "type": "info",
       "content": "{{ state_translated('sun.sun') }}"
+    },
+    {
+      "name": "Weather",
+      "type": "info",
+      "content": "{{ state_translated('weather.forecast_home') }}"
     }
   ]
 }
 ```
+
+Copy this file, [config.small.json](config.small.json), to make it available at a URL on your Home Assistant server.
 
 ## Garmin Devices
 

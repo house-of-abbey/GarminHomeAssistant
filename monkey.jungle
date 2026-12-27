@@ -65,8 +65,11 @@ d2air.resourcePath = $(d2air.resourcePath);resources-launcher-60-60;resources-ic
 d2airx10.resourcePath = $(d2airx10.resourcePath);resources-launcher-70-70;resources-icons-48;resources-complication
 # Screen Size 240x240 launcher icon size 40x40
 d2delta.resourcePath = $(d2delta.resourcePath);resources-launcher-40-40;resources-icons-28
+d2delta.excludeAnnotations=smallGlance;menuIcon;touch
 d2deltapx.resourcePath = $(d2deltapx.resourcePath);resources-launcher-40-40;resources-icons-28
+d2deltapx.excludeAnnotations=smallGlance;menuIcon;touch
 d2deltas.resourcePath = $(d2deltas.resourcePath);resources-launcher-40-40;resources-icons-28
+d2deltas.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 416x416 launcher icon size 60x60
 d2mach1.resourcePath = $(d2mach1.resourcePath);resources-launcher-60-60;resources-icons-48;resources-complication
 # Screen Size 454x454 launcher icon size 65x65
@@ -74,15 +77,18 @@ d2mach2.resourcePath = $(d2mach2.resourcePath);resources-launcher-65-65;resource
 d2mach2pro.resourcePath = $(d2mach2pro.resourcePath);resources-launcher-65-65;resources-icons-53;resources-complication
 # Screen Size 176x176 launcher icon size 62x62
 descentg1.resourcePath = $(descentg1.resourcePath);resources-mono-launcher-62-62;resources-icons-21
-descentg1.excludeAnnotations=selectView;smallGlance;lightView;noMenuIcon
+descentg1.excludeAnnotations=selectView;smallGlance;lightView;noMenuIcon;touch
 # Screen Size 390x390 launcher icon size 60x60
 descentg2.resourcePath = $(descentg2.resourcePath);resources-launcher-60-60;resources-icons-46;resources-complication
 # Screen Size 240x240 launcher icon size 40x40 - Does not work in simulation
 descentmk1.resourcePath = $(descentmk1.resourcePath);resources-launcher-40-40;resources-icons-28
+descentmk1.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 280x280 launcher icon size 40x40
 descentmk2.resourcePath = $(descentmk2.resourcePath);resources-launcher-40-40;resources-icons-32
+descentmk2.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 240x240 launcher icon size 40x40
 descentmk2s.resourcePath = $(descentmk2s.resourcePath);resources-launcher-40-40;resources-icons-28
+descentmk2s.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 390 x 390 launcher icon size 60x60
 descentmk343mm.resourcePath = $(descentmk2s.resourcePath);resources-launcher-60-60;resources-icons-46;resources-complication
 # Screen Size 454 x 454 launcher icon size 60x60
@@ -99,11 +105,15 @@ edge1050.resourcePath = $(edge1050.resourcePath);resources-launcher-68-68;resour
 edge1060.resourcePath = $(edge1060.resourcePath);resources-launcher-62-62;resources-icons-55
 # Screen Size 200x265 launcher icon size 35x35
 edge520plus.resourcePath = $(edge520plus.resourcePath);resources-launcher-35-35;resources-icons-24
+edge520plus.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 246x322 launcher icon size 35x35
 edge530.resourcePath = $(edge530.resourcePath);resources-launcher-35-35;resources-icons-28
+edge530.excludeAnnotations=smallGlance;menuIcon;touch
 edge540.resourcePath = $(edge540.resourcePath);resources-launcher-35-35;resources-icons-28
+edge540.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 420x600 launcher icon size 56x56
 edge550.resourcePath = $(edge550.resourcePath);resources-launcher-56-56;resources-icons-55
+edge550.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 200x265 launcher icon size 35x35
 edge820.resourcePath = $(edge820.resourcePath);resources-launcher-35-35;resources-icons-24
 # Screen Size 246x322 launcher icon size 35x35
@@ -119,8 +129,10 @@ edgeexplore3.resourcePath = $(edgeexplore3.resourcePath);resources-launcher-39-3
 edgeexplore3plus.resourcePath = $(edgeexplore3plus.resourcePath);resources-launcher-39-39;resources-icons-42
 # Screen Size 240x320 launcher icon size 36x36
 edgemtb.resourcePath = $(edgemtb.resourcePath);resources-launcher-36-36;resources-icons-32
+edgemtb.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 280x280 launcher icon size 40x40
 enduro.resourcePath = $(enduro.resourcePath);resources-launcher-40-40;resources-icons-32
+enduro.excludeAnnotations=smallGlance;menuIcon;touch
 enduro3.resourcePath = $(enduro3.resourcePath);resources-launcher-40-40;resources-icons-32;resources-complication
 enduro4.resourcePath = $(enduro4.resourcePath);resources-launcher-40-40;resources-icons-32;resources-complication
 # Screen Size 416x416 launcher icon size 60x60
@@ -134,21 +146,32 @@ epix2pro51mm.resourcePath = $(epix2pro51mm.resourcePath);resources-launcher-60-6
 etrextouch.resourcePath = $(etrextouch.resourcePath);resources-launcher-33-33;resources-icons-28
 # Screen Size 240x240 launcher icon size 40x40
 fenix5.resourcePath = $(fenix5.resourcePath);resources-launcher-40-40;resources-icons-28
+fenix5.excludeAnnotations=smallGlance;menuIcon;touch
 fenix5plus.resourcePath = $(fenix5plus.resourcePath);resources-launcher-40-40;resources-icons-28
+fenix5plus.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 218x218 launcher icon size 36x36
 fenix5s.resourcePath = $(fenix5s.resourcePath);resources-launcher-36-36;resources-icons-26
+fenix5s.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 240x240 launcher icon size 40x40
 fenix5splus.resourcePath = $(fenix5splus.resourcePath);resources-launcher-40-40;resources-icons-28
+fenix5splus.excludeAnnotations=smallGlance;menuIcon;touch
 fenix5x.resourcePath = $(fenix5x.resourcePath);resources-launcher-40-40;resources-icons-28
+fenix5x.excludeAnnotations=smallGlance;menuIcon;touch
 fenix5xplus.resourcePath = $(fenix5xplus.resourcePath);resources-launcher-40-40;resources-icons-28
+fenix5xplus.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 260x260 launcher icon size 40x40
 fenix6.resourcePath = $(fenix6.resourcePath);resources-launcher-40-40;resources-icons-30
+fenix6.excludeAnnotations=smallGlance;menuIcon;touch
 fenix6pro.resourcePath = $(fenix6pro.resourcePath);resources-launcher-40-40;resources-icons-30
+fenix6pro.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 240x240 launcher icon size 40x40
 fenix6s.resourcePath = $(fenix6s.resourcePath);resources-launcher-40-40;resources-icons-28
+fenix6s.excludeAnnotations=smallGlance;menuIcon;touch
 fenix6spro.resourcePath = $(fenix6spro.resourcePath);resources-launcher-40-40;resources-icons-28
+fenix6spro.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 280x280 launcher icon size 40x40
 fenix6xpro.resourcePath = $(fenix6xpro.resourcePath);resources-launcher-40-40;resources-icons-32
+fenix6xpro.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 260x260 launcher icon size 40x40
 fenix7.resourcePath = $(fenix7.resourcePath);resources-launcher-40-40;resources-icons-30;resources-complication
 fenix7pro.resourcePath = $(fenix7pro.resourcePath);resources-launcher-40-40;resources-icons-30;resources-complication
@@ -186,6 +209,7 @@ fenix9prosolar47mm.resourcePath = $(fenix9prosolar47mm.resourcePath);resources-l
 fenix9prosolar51mm.resourcePath = $(fenix9prosolar51mm.resourcePath);resources-launcher-40-40;resources-icons-32;resources-complication
 # Screen Size 218x218 launcher icon size 36x36
 fenixchronos.resourcePath = $(fenixchronos.resourcePath);resources-launcher-36-36;resources-icons-26
+fenixchronos.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 416x416 launcher icon size 60x60
 fenixe.resourcePath = $(fenixe.resourcePath);resources-launcher-60-60;resources-icons-48;resources-complication
 # Screen Size 390x390 launcher icon size 54x54
@@ -195,32 +219,45 @@ fr170.resourcePath = $(fr170.resourcePath);resources-launcher-54-54;resources-ic
 fr170m.resourcePath = $(fr170m.resourcePath);resources-launcher-54-54;resources-icons-46;resources-complication
 # Screen Size 240x240 launcher icon size 40x40
 fr245.resourcePath = $(fr245.resourcePath);resources-launcher-40-40;resources-icons-28
+fr245.excludeAnnotations=smallGlance;menuIcon;touch
 fr245m.resourcePath = $(fr245m.resourcePath);resources-launcher-40-40;resources-icons-28
+fr245m.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 260x260 launcher icon size 40x40
 fr255.resourcePath = $(fr255.resourcePath);resources-launcher-40-40;resources-icons-30;resources-complication
+fr255.excludeAnnotations=smallGlance;menuIcon;touch
 fr255m.resourcePath = $(fr255m.resourcePath);resources-launcher-40-40;resources-icons-30;resources-complication
+fr255m.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 218x218 launcher icon size 40x40
 fr255s.resourcePath = $(fr255s.resourcePath);resources-launcher-40-40;resources-icons-26;resources-complication
+fr255s.excludeAnnotations=smallGlance;menuIcon;touch
 fr255sm.resourcePath = $(fr255sm.resourcePath);resources-launcher-40-40;resources-icons-26;resources-complication
+fr255sm.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 416x416 launcher icon size 60x60
 fr265.resourcePath = $(fr265.resourcePath);resources-launcher-60-60;resources-icons-48;resources-complication
 fr265s.resourcePath = $(fr265s.resourcePath);resources-launcher-60-60;resources-icons-48;resources-complication
 # Screen Size 208x208 launcher icon size 35x35
 fr55.resourcePath = $(fr55.resourcePath);resources-launcher-35-35;resources-icons-24
+fr55.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 390x390 launcher icon size 54x54
 fr57042mm.resourcePath = $(fr57042mm.resourcePath);resources-launcher-54-54;resources-icons-46;resources-complication
 # Screen Size 454x454 launcher icon size 65x65
 fr57047mm.resourcePath = $(fr57047mm.resourcePath);resources-launcher-65-65;resources-icons-53;resources-complication
 # Screen Size 240x240 launcher icon size 40x40
 fr645.resourcePath = $(fr645.resourcePath);resources-launcher-40-40;resources-icons-28
+fr645.excludeAnnotations=smallGlance;menuIcon;touch
 fr645m.resourcePath = $(fr645m.resourcePath);resources-launcher-40-40;resources-icons-28
+fr645m.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 390x390 launcher icon size 54x54
 fr70.resourcePath = $(fr70.resourcePath);resources-launcher-54-54;resources-icons-46;resources-complication
 # Screen Size 240x240 launcher icon size 40x40
 fr745.resourcePath = $(fr745.resourcePath);resources-launcher-40-40;resources-icons-28
+fr745.excludeAnnotations=smallGlance;menuIcon;touch
 fr935.resourcePath = $(fr935.resourcePath);resources-launcher-40-40;resources-icons-28
+fr935.excludeAnnotations=smallGlance;menuIcon;touch
 fr945.resourcePath = $(fr945.resourcePath);resources-launcher-40-40;resources-icons-28
+fr945.excludeAnnotations=smallGlance;menuIcon;touch
 fr945lte.resourcePath = $(fr945lte.resourcePath);resources-launcher-40-40;resources-icons-28
+fr945lte.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 260x260 launcher icon size 40x40
 fr955.resourcePath = $(fr955.resourcePath);resources-launcher-40-40;resources-icons-30;resources-complication
 # Screen Size 454x454 launcher icon size 65x65
@@ -228,35 +265,40 @@ fr965.resourcePath = $(fr965.resourcePath);resources-launcher-65-65;resources-ic
 fr970.resourcePath = $(fr970.resourcePath);resources-launcher-65-65;resources-icons-53;resources-complication
 # Screen Size 240x400 launcher icon size 38x33
 gpsmap66.resourcePath = $(gpsmap66.resourcePath);resources-launcher-33-33;resources-icons-28
+gpsmap66.excludeAnnotations=smallGlance;menuIcon;touch
 gpsmap67.resourcePath = $(gpsmap67.resourcePath);resources-launcher-33-33;resources-icons-28
+gpsmap67.excludeAnnotations=smallGlance;menuIcon;touch
 gpsmaph1.resourcePath = $(gpsmaph1.resourcePath);resources-launcher-33-33;resources-icons-28
 # Screen Size 176x176 launcher icon size 62x62
 instinct2.resourcePath = $(instinct2.resourcePath);resources-mono-launcher-62-62;resources-icons-21-w
-instinct2.excludeAnnotations=selectView;smallGlance;lightView;noMenuIcon
+instinct2.excludeAnnotations=selectView;smallGlance;lightView;noMenuIcon;touch
 # Screen Size 163x156 launcher icon size 54x54
 instinct2s.resourcePath = $(instinct2s.resourcePath);resources-mono-launcher-54-54;resources-icons-18-w
-instinct2s.excludeAnnotations=selectView;smallGlance;lightView;noMenuIcon
+instinct2s.excludeAnnotations=selectView;smallGlance;lightView;noMenuIcon;touch
 # Screen Size 176x176 launcher icon size 62x62
 instinct2x.resourcePath = $(instinct2x.resourcePath);resources-mono-launcher-62-62;resources-icons-21-w
-instinct2x.excludeAnnotations=selectView;smallGlance;lightView;noMenuIcon
+instinct2x.excludeAnnotations=selectView;smallGlance;lightView;noMenuIcon;touch
 # Screen Size 390x390 launcher icon size 60x60, but the icon size used here is reduced as the menu items were clipped.
 instinct3amoled45mm.resourcePath = $(instinct3amoled45mm.resourcePath);resources-launcher-60-60;resources-icons-32;resources-complication
+instinct3amoled45mm.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 416x416 launcher icon size 60x60, but the icon size used here is reduced as the menu items were clipped.
 instinct3amoled50mm.resourcePath = $(instinct3amoled50mm.resourcePath);resources-launcher-60-60;resources-icons-34;resources-complication
+instinct3amoled50mm.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 176x176 launcher icon size 62x62
 instinct3solar45mm.resourcePath = $(instinct3solar45mm.resourcePath);resources-mono-launcher-62-62;resources-icons-18-w;resources-complication
-instinct3solar45mm.excludeAnnotations=fullGlance;lightView;noMenuIcon
+instinct3solar45mm.excludeAnnotations=fullGlance;lightView;noMenuIcon;touch
 # Screen Size 176x176 launcher icon size 26x26
 instinctcrossover.resourcePath = $(instinctcrossover.resourcePath);resources-launcher-26-26;resources-icons-21-w
-instinctcrossover.excludeAnnotations=selectView;smallGlance;lightView;menuIcon
+instinctcrossover.excludeAnnotations=selectView;smallGlance;lightView;menuIcon;touch
 # Screen Size 390x390 launcher icon size 38x38
 instinctcrossoveramoled.resourcePath = $(instinctcrossoveramoled.resourcePath);resources-launcher-38-38;resources-icons-46;resources-complication
+instinctcrossoveramoled.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 166x166 launcher icon size 52x52, but the icon size used here is reduced as the menu items were clipped.
 instincte40mm.resourcePath = $(instincte40mm.resourcePath);resources-mono-launcher-52-52;resources-icons-18-w;resources-complication
-instincte40mm.excludeAnnotations=fullGlance;lightView;noMenuIcon
+instincte40mm.excludeAnnotations=fullGlance;lightView;noMenuIcon;touch
 # Screen Size	176x176 launcher icon size 62x62, but the icon size used here is reduced as the menu items were clipped.
 instincte45mm.resourcePath = $(instincte45mm.resourcePath);resources-mono-launcher-62-62;resources-icons-18-w;resources-complication
-instincte45mm.excludeAnnotations=fullGlance;lightView;noMenuIcon
+instincte45mm.excludeAnnotations=fullGlance;lightView;noMenuIcon;touch
 # Screen Size 218x218 launcher icon size 30x30
 legacyherocaptainmarvel.resourcePath = $(legacyherocaptainmarvel.resourcePath);resources-launcher-30-30;resources-icons-26
 # Screen Size 260x260 launcher icon size 35x35
@@ -271,13 +313,21 @@ marq2aviator.resourcePath = $(marq2aviator.resourcePath);resources-launcher-60-6
 marq3.resourcePath = $(marq3.resourcePath);resources-launcher-60-60;resources-icons-46;resources-complication
 # Screen Size 240x240 launcher icon size 40x40
 marqadventurer.resourcePath = $(marqadventurer.resourcePath);resources-launcher-40-40;resources-icons-28
+marqadventurer.excludeAnnotations=smallGlance;menuIcon;touch
 marqathlete.resourcePath = $(marqathlete.resourcePath);resources-launcher-40-40;resources-icons-28
+marqathlete.excludeAnnotations=smallGlance;menuIcon;touch
 marqaviator.resourcePath = $(marqaviator.resourcePath);resources-launcher-40-40;resources-icons-28
+marqaviator.excludeAnnotations=smallGlance;menuIcon;touch
 marqcaptain.resourcePath = $(marqcaptain.resourcePath);resources-launcher-40-40;resources-icons-28
+marqcaptain.excludeAnnotations=smallGlance;menuIcon;touch
 marqcommander.resourcePath = $(marqcommander.resourcePath);resources-launcher-40-40;resources-icons-28
+marqcommander.excludeAnnotations=smallGlance;menuIcon;touch
 marqdriver.resourcePath = $(marqdriver.resourcePath);resources-launcher-40-40;resources-icons-28
+marqdriver.excludeAnnotations=smallGlance;menuIcon;touch
 marqexpedition.resourcePath = $(marqexpedition.resourcePath);resources-launcher-40-40;resources-icons-28
+marqexpedition.excludeAnnotations=smallGlance;menuIcon;touch
 marqgolfer.resourcePath = $(marqgolfer.resourcePath);resources-launcher-40-40;resources-icons-28
+marqgolfer.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 480x800 launcher icon size 60x60
 montana7xx.resourcePath = $(montana7xx.resourcePath);resources-launcher-60-60;resources-icons-53
 # Screen Size 390x390 launcher icon size 60x60
