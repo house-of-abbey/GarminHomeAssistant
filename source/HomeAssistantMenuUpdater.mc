@@ -17,6 +17,7 @@ using Toybox.Application.Storage;
 using Toybox.Communications;
 using Toybox.Graphics;
 using Toybox.Lang;
+using Toybox.StringUtil;
 using Toybox.System;
 using Toybox.Timer;
 using Toybox.WatchUi;
@@ -28,6 +29,10 @@ using Toybox.WatchUi;
 //! where there is no menu and little memory. So do not annotate this class with "(:glance)".
 //
 class HomeAssistantMenuUpdater {
+    //! `Storage.setValue()` fails with an uncatchable "Out Of Memory Error" when the free memory is less
+    //! than about 3.2 times the size of the value (measured in the simulator), so leave a margin.
+    private static const scStoreMemory = 4;
+
     private var mApp            as HomeAssistantApp;
     private var mMenu           as HomeAssistantView;
     private var mHasToast       as Lang.Boolean     = WatchUi has :showToast;
@@ -59,81 +64,60 @@ class HomeAssistantMenuUpdater {
         }
     }
 
-    //! Test if two dictionaries are structurally equal. Used to see if the JSON menu has been
-    //! amended but yet to be updated in the application cache.
+    //! Checksum of the JSON menu, used to see if the menu has been amended but yet to be updated in the
+    //! application cache. Comparing checksums avoids holding both the downloaded and the cached menu in
+    //! memory, as reading a large menu from the cache may cause an uncatchable "Out Of Memory Error".
     //!
-    //! @param a First dictionary in the comparison.
-    //! @param b Second dictionary in the comparison.
+    //! @param value The JSON menu, or any part of it as this function is recursive.
+    //!
+    //! @return The checksum, which does not depend on the order of the keys in the dictionaries.
     //
-    function structuralEquals(
-        a as Lang.Dictionary,
-        b as Lang.Dictionary
-    ) as Lang.Boolean {
-        if (a.size() != b.size()) {
-            return false;
-        }
-        var keys = a.keys();
-        for (var i = 0; i < keys.size(); i++) {
-            var key = keys[i];
-            // If the sizes are the same and b contains every item in a,
-            // then a contains every item in b, i.e. the items are the same.
-            if (!b.hasKey(key)) {
-                return false;
+    static function checksum(value as Lang.Object?) as Lang.Number {
+        var sum = 1;
+        if (value instanceof Lang.Dictionary) {
+            sum = 2;
+            var keys = value.keys();
+            for (var i = 0; i < keys.size(); i++) {
+                // Multiply in order to notice two keys swapping their values.
+                sum += keys[i].hashCode() * checksum(value[keys[i]]);
             }
-            var valA = a[key];
-            var valB = b[key];
-            if (valA == null && valB == null) {
-                // both null, consider true
-            } else if (valA == null || valB == null) {
-                return false;
-            } else if (valA instanceof Lang.Dictionary and valB instanceof Lang.Dictionary) {
-                if (!structuralEquals(valA, valB)) {
-                    return false;
-                }
-            } else if (valA instanceof Lang.Array and valB instanceof Lang.Array) {
-                if (!arrayEquals(valA, valB)) {
-                    return false;
-                }
-            } else if (!valA.equals(valB)) {
-                return false;
+        } else if (value instanceof Lang.Array) {
+            sum = 3;
+            for (var i = 0; i < value.size(); i++) {
+                sum = 31 * sum + checksum(value[i]);
             }
+        } else if (value != null) {
+            // Only the hash code of a string depends on nothing but its content, e.g. that of a `Lang.Double` does not.
+            sum = 31 * value.toString().hashCode() + (value instanceof Lang.String ? 5 : 7);
         }
-        return true;
+        return sum;
     }
 
-    //! Test if two arrays are structurally equal. Used to see if the JSON menu has been
-    //! amended but yet to be updated in the application cache.
+    //! Estimate the size of the JSON menu in storage.
     //!
-    //! @param a First array in the comparison.
-    //! @param b Second array in the comparison.
+    //! @param value The JSON menu, or any part of it as this function is recursive.
+    //!
+    //! @return The approximate size in bytes.
     //
-    function arrayEquals(
-        a as Lang.Array,
-        b as Lang.Array
-    ) as Lang.Boolean {
-        if (a.size() != b.size()) {
-            return false;
-        }
-        for (var i = 0; i < a.size(); i++) {
-            var itemA = a[i];
-            var itemB = b[i];
-            if (itemA == null && itemB == null) {
-                // Both null, consider true
-            } else if (itemA == null || itemB == null) {
-                return false;
-            } else if (itemA instanceof Lang.Dictionary and itemB instanceof Lang.Dictionary) {
-                if (!structuralEquals(itemA, itemB)) {
-                    return false;
-                }
-            } else if (itemA instanceof Lang.Array and itemB instanceof Lang.Array) {
-                if (!arrayEquals(itemA, itemB)) {
-                    return false;
-                }
-            } else if (!itemA.equals(itemB)) {
-                return false;
+    static function storageSize(value as Lang.Object?) as Lang.Number {
+        var size = 4; // Type and length
+        if (value instanceof Lang.Dictionary) {
+            var keys = value.keys();
+            for (var i = 0; i < keys.size(); i++) {
+                size += storageSize(keys[i]) + storageSize(value[keys[i]]);
             }
+        } else if (value instanceof Lang.Array) {
+            for (var i = 0; i < value.size(); i++) {
+                size += storageSize(value[i]);
+            }
+        } else if (value instanceof Lang.String) {
+            // The size in bytes, as a character may take more than one.
+            size += StringUtil.convertEncodedString(value, {
+                :fromRepresentation => StringUtil.REPRESENTATION_STRING_PLAIN_TEXT,
+                :toRepresentation   => StringUtil.REPRESENTATION_BYTE_ARRAY
+            }).size();
         }
-        return true;
+        return size;
     }
 
     //! Takes the actions required to disable the check for an updated menu and notify the user.
@@ -218,17 +202,26 @@ class HomeAssistantMenuUpdater {
 
             case 200:
                 if (data != null) {
-                    // 'menu' will be null if caching has just been enabled, but not yet cached locally.
-                    var menu = Storage.getValue(HomeAssistantApp.scStorageKeyMenu) as Lang.Dictionary;
-                    if (menu == null || !structuralEquals(data, menu)) {
+                    // 'cached' will be null if caching has just been enabled, but not yet cached locally, or if
+                    // the menu was cached by a version of the application without the checksum.
+                    var cached = Storage.getValue(HomeAssistantApp.scStorageKeyMenuSum) as Lang.Number?;
+                    var sum    = checksum(data);
+                    if (cached == null || cached != sum) {
                         // System.println("HomeAssistantApp onReturnCheckMenuConfig() New menu found.");
-                        Storage.setValue(HomeAssistantApp.scStorageKeyMenu, data as Lang.Dictionary);
-                        // Store the smaller glance section of the menu separately so the Glance view can retrieve it within memory limits.
-                        var glance = (data as Lang.Dictionary)["glance"];
-                        if (glance != null) {
-                            Storage.setValue(HomeAssistantApp.scStorageKeyGlance, glance as Lang.Dictionary);
+                        if (System.getSystemStats().freeMemory > scStoreMemory * storageSize(data)) {
+                            Storage.setValue(HomeAssistantApp.scStorageKeyMenu, data as Lang.Dictionary);
+                            Storage.setValue(HomeAssistantApp.scStorageKeyMenuSum, sum);
+                            // Store the smaller glance section of the menu separately so the Glance view can retrieve it within memory limits.
+                            var glance = (data as Lang.Dictionary)["glance"];
+                            if (glance != null) {
+                                Storage.setValue(HomeAssistantApp.scStorageKeyGlance, glance as Lang.Dictionary);
+                            }
+                        } else {
+                            // Insufficient memory to store the new menu now, so fetch it on the next start of the
+                            // application, when there is no other menu in memory.
+                            Storage.deleteValue(HomeAssistantApp.scStorageKeyMenu);
                         }
-                        if (menu != null) {
+                        if (cached != null) {
                             // Notify the the user we have just got a newer menu file
                             var toast = WatchUi.loadResource($.Rez.Strings.MenuUpdated) as Lang.String;
                             if (mHasToast) {
