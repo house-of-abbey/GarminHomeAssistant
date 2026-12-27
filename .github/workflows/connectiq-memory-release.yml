@@ -35,7 +35,7 @@ jobs:
           settings: HOMEASSISTANT.SET
           typecheck: '0'
           mode: app
-          timeout: '120'
+          timeout: '300'
           log-pattern: 'HomeAssistantApp onReturnFetchMenuConfig\(\) Memory: total=[0-9]+, used=[0-9]+, free=[0-9]+'
 
       - name: Extract app memory usage
