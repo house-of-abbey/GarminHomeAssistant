@@ -14,6 +14,7 @@
 //-----------------------------------------------------------------------------------
 
 using Toybox.WatchUi;
+using Toybox.Graphics;
 using Toybox.System;
 using Toybox.Communications;
 using Toybox.Lang;
@@ -33,8 +34,50 @@ class WifiLteExecutionConfirmDelegate extends WatchUi.ConfirmationDelegate {
     }?;
 
     private static var mTimer     as Timer.Timer?;
-    private var mHasToast         as Lang.Boolean = false;
     private var mConfirmationView as WatchUi.Confirmation;
+
+    //! Ask the user before sending a command over Wi-Fi or LTE, or send it straight away if they have
+    //! turned that prompt off in the settings.
+    //!
+    //! @param cOptions The command to be executed, see `initialize()`.
+    //
+    static function request(
+        cOptions as {
+            :type     as Lang.String,
+            :action   as Lang.String?,
+            :data     as Lang.Dictionary?,
+            :url      as Lang.String?,
+            :callback as Lang.Method?,
+            :exit     as Lang.Boolean,
+        }
+    ) as Void {
+        if (Settings.getWifiLteExecutionPrompt()) {
+            var dialog = new WatchUi.Confirmation(WatchUi.loadResource($.Rez.Strings.WifiLtePrompt) as Lang.String);
+            WatchUi.pushView(
+                dialog,
+                new WifiLteExecutionConfirmDelegate(cOptions, dialog),
+                WatchUi.SLIDE_LEFT
+            );
+        } else {
+            setCommandData(cOptions);
+            trySync();
+        }
+    }
+
+    //! Stores the command for the sync delegate to pick up.
+    //!
+    //! @param cOptions The command to be executed, see `initialize()`.
+    //
+    private static function setCommandData(cOptions as Lang.Dictionary) as Void {
+        mCommandData = {
+            :type     => cOptions[:type],
+            :action   => cOptions[:action],
+            :data     => cOptions[:data],
+            :url      => cOptions[:url],
+            :callback => cOptions[:callback],
+            :exit     => cOptions[:exit]
+        };
+    }
 
     //! Initializes a confirmation delegate to confirm a Wi-Fi or LTE command execution
     //!
@@ -66,19 +109,8 @@ class WifiLteExecutionConfirmDelegate extends WatchUi.ConfirmationDelegate {
             mTimer.stop();
         }
 
-        if (WatchUi has :showToast) {
-            mHasToast = true;
-        }
-
         mConfirmationView = view;
-        mCommandData = {
-            :type     => cOptions[:type],
-            :action   => cOptions[:action],
-            :data     => cOptions[:data],
-            :url      => cOptions[:url],
-            :callback => cOptions[:callback],
-            :exit     => cOptions[:exit]
-        };
+        setCommandData(cOptions);
 
         var timeout = Settings.getConfirmTimeout(); // ms
         if (timeout > 0) {
@@ -108,7 +140,7 @@ class WifiLteExecutionConfirmDelegate extends WatchUi.ConfirmationDelegate {
 
     //! Initiates a bulk sync process to execute a command, if connections are available
     //
-    private function trySync() as Void {
+    private static function trySync() as Void {
         var connectionInfo     = System.getDeviceSettings().connectionInfo;
         var keys               = connectionInfo.keys();
         var possibleConnection = false;
@@ -132,7 +164,7 @@ class WifiLteExecutionConfirmDelegate extends WatchUi.ConfirmationDelegate {
             }
         } else {
             var toast = WatchUi.loadResource($.Rez.Strings.WifiLteNotAvailable) as Lang.String;
-            if (mHasToast) {
+            if (WatchUi has :showToast) {
                 WatchUi.showToast(toast, null);
             } else {
                 new Alert({

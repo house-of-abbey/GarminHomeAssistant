@@ -164,18 +164,12 @@ class HomeAssistantService {
         var phoneConnected    = System.getDeviceSettings().phoneConnected;
         var internetAvailable = System.getDeviceSettings().connectionAvailable;
         if (Settings.getWifiLteExecutionEnabled() && (! phoneConnected || ! internetAvailable)) {
-            var dialogMsg = WatchUi.loadResource($.Rez.Strings.WifiLtePrompt) as Lang.String;
-            var dialog    = new WatchUi.Confirmation(dialogMsg);
-            WatchUi.pushView(
-                dialog,
-                new WifiLteExecutionConfirmDelegate({
-                    :type   => "action",
-                    :action => action,
-                    :data   => data,
-                    :exit   => exit,
-                }, dialog),
-                WatchUi.SLIDE_LEFT
-            );
+            WifiLteExecutionConfirmDelegate.request({
+                :type   => "action",
+                :action => action,
+                :data   => data,
+                :exit   => exit,
+            });
         } else if (! phoneConnected) {
             // System.println("HomeAssistantService call(): No Phone connection, skipping API call.");
             ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoPhone) as Lang.String);

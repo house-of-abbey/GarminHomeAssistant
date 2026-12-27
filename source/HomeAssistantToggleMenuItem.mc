@@ -308,7 +308,8 @@ class HomeAssistantToggleMenuItem extends WatchUi.ToggleMenuItem {
             setEnabled(!isEnabled());
             if ((! System.getDeviceSettings().phoneConnected ||
                  ! System.getDeviceSettings().connectionAvailable) &&
-                Settings.getWifiLteExecutionEnabled()) {
+                Settings.getWifiLteExecutionEnabled() &&
+                Settings.getWifiLteExecutionPrompt()) {
                 wifiPrompt(b);
             } else {
                 var confirmationView;
@@ -348,20 +349,14 @@ class HomeAssistantToggleMenuItem extends WatchUi.ToggleMenuItem {
     private function wifiPrompt(s as Lang.Boolean) as Void {
         var id        = mData.get("entity_id") as Lang.String;
         var url       = getUrl(id, s);
-        var dialogMsg = WatchUi.loadResource($.Rez.Strings.WifiLtePrompt) as Lang.String;
-        var dialog    = new WatchUi.Confirmation(dialogMsg);
-        WatchUi.pushView(
-            dialog,
-            new WifiLteExecutionConfirmDelegate({
-                :type => "entity",
-                :url => url,
-                :id => id,
-                :data => mData,
-                :callback => method(:setToggleStateWithData),
-                :exit => mExit,
-            }, dialog),
-            WatchUi.SLIDE_LEFT
-        );
+        WifiLteExecutionConfirmDelegate.request({
+            :type => "entity",
+            :url => url,
+            :id => id,
+            :data => mData,
+            :callback => method(:setToggleStateWithData),
+            :exit => mExit,
+        });
     }
 
     //! Constructs a Home Assistant API URL for the given entity and desired state.

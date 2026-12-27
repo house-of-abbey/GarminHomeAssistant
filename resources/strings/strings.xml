@@ -63,6 +63,7 @@
   <string id="SettingsClearCache">Should the application clear the existing cache next time it is started?</string>
   <string id="SettingsEnableMenuUpdateCheck">Check for menu updates on application start? Note: Menu caching must be enabled.This setting may cause older devices with less memory to crash.</string>
   <string id="SettingsWifiLteExecutionEnable">Enable executing commands over Wi-Fi/LTE.</string>
+  <string id="SettingsWifiLteExecutionPrompt">Ask before sending a command over Wi-Fi/LTE.</string>
   <string id="SettingsVibration">Should the application provide feedback via vibrations?</string>
   <string id="SettingsAppTimeout">Timeout in seconds. Exit the application after this period of inactivity to save the device battery.</string>
   <string id="SettingsPollDelay">Additional poll delay (in seconds). Adds a delay between the status update of all menu items.</string>

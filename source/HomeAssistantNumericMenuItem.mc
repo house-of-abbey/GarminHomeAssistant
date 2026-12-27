@@ -116,19 +116,14 @@ class HomeAssistantNumericMenuItem extends HomeAssistantMenuItem {
         } else if (mConfirm) {
             if ((! System.getDeviceSettings().phoneConnected ||
                  ! System.getDeviceSettings().connectionAvailable) &&
-                Settings.getWifiLteExecutionEnabled()) {
-                var dialogMsg = WatchUi.loadResource($.Rez.Strings.WifiLtePrompt) as Lang.String;
-                var dialog = new WatchUi.Confirmation(dialogMsg);
-                WatchUi.pushView(
-                    dialog,
-                    new WifiLteExecutionConfirmDelegate({
-                        :type   => "action",
-                        :action => mAction,
-                        :data   => mData,
-                        :exit   => mExit,
-                    }, dialog),
-                    WatchUi.SLIDE_LEFT
-                );
+                Settings.getWifiLteExecutionEnabled() &&
+                Settings.getWifiLteExecutionPrompt()) {
+                WifiLteExecutionConfirmDelegate.request({
+                    :type   => "action",
+                    :action => mAction,
+                    :data   => mData,
+                    :exit   => mExit,
+                });
             } else {
                 var view;
                 if (mConfirm instanceof Lang.String) {

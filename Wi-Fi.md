@@ -6,6 +6,10 @@ Many watches now include the ability to synchronise data over Wi-Fi or event LTE
 
 With version 3.0 onwards the application now includes the ability to temporarily turn on Wi-Fi or LTE in order to perform a task on the watch. To do this, the "synchronise" function of the Connect IQ SDK has been cleverly hijacked. This appears to be a highly sought after solution from several users as **it allows the watch to operate when out of range of the associated phone**.
 
+## The Confirmation Prompt
+
+By default the application asks _Execute over Wi-Fi/LTE?_ before sending each command this way. If you would rather send straight away, turn off **Ask before sending a command over Wi-Fi/LTE** in the application settings. Menu items with `confirm` or `pin` set still ask for that confirmation or PIN.
+
 ## Limits of Use
 
 1. An API request issued over Wi-Fi requires the watch to open up an IP connection to your Wi-Fi access point. This means setting up a secure channel with WPA and being allocated an IP address. Establishing the communication channel takes a short while. _You will see that this adds a noticeable delay to usability._

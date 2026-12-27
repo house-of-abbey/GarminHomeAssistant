@@ -61,6 +61,11 @@
   <property id="wifi_lte_execution" type="boolean">false</property>
 
   <!--
+    Ask before sending a command over Wi-Fi/LTE. Menu items with "confirm" or "pin" still ask when this is off.
+  -->
+  <property id="wifi_lte_prompt" type="boolean">true</property>
+
+  <!--
     Enable notification via vibrations, typically for confirmation of actions.
   -->
   <property id="enable_vibration" type="boolean">true</property>

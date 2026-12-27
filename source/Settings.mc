@@ -40,6 +40,7 @@ class Settings {
     private static var mMenuCheck             as Lang.Boolean = false;
     private static var mVibrate               as Lang.Boolean = false;
     private static var mWifiLteExecution      as Lang.Boolean = false;
+    private static var mWifiLtePrompt         as Lang.Boolean = true;
     //! seconds
     private static var mAppTimeout            as Lang.Number  = 0;
     //! seconds
@@ -78,6 +79,7 @@ class Settings {
         mClearCache            = Properties.getValue("clear_cache");
         mMenuCheck             = Properties.getValue("enable_menu_update_check");
         mWifiLteExecution      = Properties.getValue("wifi_lte_execution");
+        mWifiLtePrompt         = Properties.getValue("wifi_lte_prompt");
         mVibrate               = Properties.getValue("enable_vibration");
         mAppTimeout            = Properties.getValue("app_timeout");
         mPollDelay             = Properties.getValue("poll_delay_combined");
@@ -275,6 +277,14 @@ class Settings {
             return false;
         }
         return mWifiLteExecution;
+    }
+
+    //! Get the Wi-Fi/LTE prompt Boolean option supplied as part of the Settings.
+    //!
+    //! @return Boolean for whether to ask before sending a command over Wi-Fi/LTE.
+    //
+    static function getWifiLteExecutionPrompt() as Lang.Boolean {
+        return mWifiLtePrompt;
     }
 
     //! Get the vibration Boolean option supplied as part of the Settings.
