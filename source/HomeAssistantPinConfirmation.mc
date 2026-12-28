@@ -22,6 +22,7 @@ using Toybox.Time;
 
 //! Pin digit used for number 0..9
 //
+(:touch)
 class PinDigit extends WatchUi.Selectable {
 
     private var mDigit as Lang.Number;
@@ -128,6 +129,7 @@ class PinDigit extends WatchUi.Selectable {
 
 //! Pin Confirmation dialog and logic.
 //
+(:touch)
 class HomeAssistantPinConfirmationView extends WatchUi.View {
 
     //! Margin on left & right side of screen (overall prettier and works better on round displays)
@@ -185,6 +187,7 @@ class HomeAssistantPinConfirmationView extends WatchUi.View {
 
 //! Delegate for the HomeAssistantPinConfirmationView.
 //
+(:touch)
 class HomeAssistantPinConfirmationDelegate extends WatchUi.BehaviorDelegate {
 
     private var mPin           as Lang.String;
@@ -336,6 +339,7 @@ class HomeAssistantPinConfirmationDelegate extends WatchUi.BehaviorDelegate {
 
 //! Manage PIN entry failures to try and prevent brute force exhaustion by inserting delays in retries.
 //
+(:touch)
 class PinFailures {
 
     static const scStorageKeyFailures as Lang.String = "pin_failures";

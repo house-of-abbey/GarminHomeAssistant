@@ -10,6 +10,11 @@
       "name": "Sun",
       "type": "info",
       "content": "{{ state_translated('sun.sun') }}"
+    },
+    {
+      "name": "Weather",
+      "type": "info",
+      "content": "{{ state_translated('weather.forecast_home') }}"
     }
   ]
 }
