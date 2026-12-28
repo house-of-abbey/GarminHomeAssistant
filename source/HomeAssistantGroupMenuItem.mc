@@ -20,7 +20,8 @@ using Toybox.WatchUi;
 //! a Home Assistant Template.
 //
 class HomeAssistantGroupMenuItem extends HomeAssistantMenuItem {
-    private var mMenu as HomeAssistantView;
+    private var mDefinition as Lang.Dictionary?; // Until the submenu is created
+    private var mMenu       as HomeAssistantView?;
 
     //! Class Constructor
     //
@@ -44,12 +45,17 @@ class HomeAssistantGroupMenuItem extends HomeAssistantMenuItem {
             opts
         );
 
-        mMenu = new HomeAssistantView(definition, null);
+        mDefinition = definition;
     }
 
-    //! Return the submenu for this group menu item.
+    //! Return the submenu for this group menu item. It is created on first use, so that the application does
+    //! not have to create all of the menus before it can display the first one.
     //
     function getMenuView() as HomeAssistantView {
+        if (mMenu == null) {
+            mMenu       = new HomeAssistantView(mDefinition, null);
+            mDefinition = null;
+        }
         return mMenu;
     }
 

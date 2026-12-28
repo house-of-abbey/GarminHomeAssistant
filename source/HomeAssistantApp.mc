@@ -116,7 +116,7 @@ class HomeAssistantApp extends Application.AppBase {
         return mMenuLoader.getInitialView();
     }
 
-    //! Build the menu and store in `mHaMenu`. Then start updates if necessary.
+    //! Build the menu and store in `mHaMenu`. Updates are started later, by `HomeAssistantMenuLoader`.
     //!
     //! @param menu The dictionary derived from the JSON menu fetched by `HomeAssistantMenuLoader.fetchMenuConfig()`.
     //!
@@ -129,9 +129,6 @@ class HomeAssistantApp extends Application.AppBase {
             mMenuUpdater.restoreStates();
         }
         mQuitTimer.begin();
-        if (!Settings.getWebhookId().equals("") && !Settings.getClearWebhookId()) {
-            startUpdates();
-        } // If not, this will be done via a chain in Settings.webhook() and mWebhookManager.requestWebhookId() that registers the sensors.
         return mHaMenu;
     }
 
