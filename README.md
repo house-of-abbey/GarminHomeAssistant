@@ -504,4 +504,4 @@ Check the latest unresolved [issues](https://github.com/house-of-abbey/GarminHom
 
 # Authors & Contributors
 
-For an up to date list of all authors and contributors, please check the [contributor's page](https://github.com/house-of-abbey/GarminHomeAssistant/graphs/contributors). Thank you all for improving this application.
+For an up to date list of all authors and contributors, please check the [contributor's page](https://github.com/house-of-abbey/GarminHomeAssistant/graphs/contributors?all=1). Thank you all for improving this application. If you would like to contribute, please read [CONTRIBUTING.md](CONTRIBUTING.md).

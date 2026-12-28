@@ -82,8 +82,7 @@ class HomeAssistantSelectMenuItem extends HomeAssistantMenuItem {
     //
     function callAction(value as Lang.String) as Void {
         mPendingValue = value;
-        var hasTouchScreen = System.getDeviceSettings().isTouchScreen;
-        if (mPin && hasTouchScreen) {
+        if (mPin && ($ has :HomeAssistantPinConfirmationView) && ($ has :HomeAssistantPinConfirmationDelegate)) {
             var pin = Settings.getPin();
             if (pin != null) {
                 var pinConfirmationView = new HomeAssistantPinConfirmationView();

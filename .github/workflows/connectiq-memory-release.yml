@@ -1,0 +1,176 @@
+name: Connect IQ Memory Release
+
+on:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  contents: read
+
+jobs:
+  simulate-memory:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        device:
+          - venu2
+          - instinct2
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Remove WebLog.mc
+        run: |
+          mv source/WebLog.mc source/WebLog.mc.disabled
+
+      - name: Run Connect IQ Tester
+        id: ciq_test
+        uses: josephabbey/action-connectiq-tester@v2
+        continue-on-error: true
+        with:
+          device: ${{ matrix.device }}
+          settings: HOMEASSISTANT.SET
+          typecheck: '0'
+          mode: app
+          timeout: '300'
+          log-pattern: 'HomeAssistantApp onReturnFetchMenuConfig\(\) Memory: total=[0-9]+, used=[0-9]+, free=[0-9]+'
+
+      - name: Extract app memory usage
+        id: mem_parse
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOG_FILE="${{ steps.ciq_test.outputs.log-file }}"
+          LOG_FILE="${LOG_FILE:-connectiq-tester.log}"
+
+          MEM_LINE=$(grep -oE 'HomeAssistantApp onReturnFetchMenuConfig\(\) Memory: total=[0-9]+, used=[0-9]+, free=[0-9]+' "$LOG_FILE" 2>/dev/null | tail -n 1 || true)
+
+          TOTAL=$(echo "$MEM_LINE" | sed -n 's/.*total=\([0-9]*\).*/\1/p')
+          USED=$(echo "$MEM_LINE" | sed -n 's/.*used=\([0-9]*\).*/\1/p')
+          FREE=$(echo "$MEM_LINE" | sed -n 's/.*free=\([0-9]*\).*/\1/p')
+
+          STATUS="${{ steps.ciq_test.outputs.status }}"
+          REPORT_DIR="${RUNNER_TEMP}/report-${{ matrix.device }}"
+          mkdir -p "$REPORT_DIR"
+
+          cat <<EOF > "${REPORT_DIR}/result-${{ matrix.device }}.json"
+          {
+            "device": "${{ matrix.device }}",
+            "status": "${STATUS}",
+            "total": "${TOTAL:-N/A}",
+            "used": "${USED:-N/A}",
+            "free": "${FREE:-N/A}"
+          }
+          EOF
+
+          {
+            echo "### Device: \`${{ matrix.device }}\`"
+            echo "- Action status: \`${STATUS}\`"
+            echo "- Memory: total=\`${TOTAL:-N/A}\`, used=\`${USED:-N/A}\`, free=\`${FREE:-N/A}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload device memory report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ciq-memory-${{ matrix.device }}
+          path: ${{ runner.temp }}/report-${{ matrix.device }}/result-${{ matrix.device }}.json
+          if-no-files-found: warn
+
+      - name: Fail release if simulation failed
+        if: steps.ciq_test.outputs.status != 'success'
+        run: exit 1
+
+  release:
+    needs: simulate-memory
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      - name: Download all device reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ciq-memory-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/reports
+
+      - name: Generate release notes
+        id: notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT_DIR="${RUNNER_TEMP}/reports"
+          NOTES_FILE="${RUNNER_TEMP}/release-notes.md"
+
+          python3 - "$REPORT_DIR" "$NOTES_FILE" "$GITHUB_REF_NAME" "$GITHUB_SHA" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          reports_dir = pathlib.Path(sys.argv[1])
+          notes_file = pathlib.Path(sys.argv[2])
+          tag = sys.argv[3]
+          sha = sys.argv[4][:7]
+
+          lines = [
+              "### Connect IQ Memory Usage",
+              "",
+              "| Device | Status | Total | Used | Free |",
+              "| --- | --- | --- | --- | --- |",
+          ]
+
+          for file in sorted(reports_dir.glob("*.json")):
+              data = json.loads(file.read_text())
+              status = data.get("status", "unknown")
+              icon = "✅" if status == "success" else "❌"
+              device = data.get("device", file.stem)
+              total = data.get("total", "N/A")
+              used = data.get("used", "N/A")
+              free = data.get("free", "N/A")
+              lines.append(
+                  f"| `{device}` | {icon} `{status}` | {total} | {used} | {free} |"
+              )
+
+          lines.extend([
+              "",
+              f"_Source: `HomeAssistantApp onReturnFetchMenuConfig()` at `{tag}` (`{sha}`)_",
+          ])
+
+          notes_file.write_text("\n".join(lines) + "\n")
+          print(notes_file.read_text())
+          PY
+
+          echo "notes-file=$NOTES_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Create release and upload reports
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          REPORT_DIR="${RUNNER_TEMP}/reports"
+          NOTES_FILE="${{ steps.notes.outputs.notes-file }}"
+
+          shopt -s nullglob
+          files=("$REPORT_DIR"/*.json)
+          if (( ${#files[@]} == 0 )); then
+            echo "No report files found in $REPORT_DIR" >&2
+            exit 1
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --notes-file "$NOTES_FILE"
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" \
+              --title "$TAG" \
+              --notes-file "$NOTES_FILE" \
+              --verify-tag
+          fi

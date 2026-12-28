@@ -1,0 +1,104 @@
+name: Connect IQ Memory PR Comment
+
+on:
+  workflow_run:
+    workflows: ["Connect IQ Memory CI"]
+    types:
+      - completed
+
+permissions:
+  actions: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  comment-pr:
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all device reports from triggering run
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.event.workflow_run.repository.full_name }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: ciq-memory-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/reports
+
+      - name: Upsert PR comment with memory usage
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+
+            const run = context.payload.workflow_run;
+            let prNumber = run.pull_requests?.[0]?.number;
+
+            if (!prNumber && run.head_sha) {
+              const { data: prs } = await github.rest.pulls.list({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                head: `${run.head_repository.owner.login}:${run.head_branch}`,
+                state: 'all'
+              });
+              const match = prs.find(p => p.head.sha === run.head_sha) || prs[0];
+              prNumber = match?.number;
+            }
+
+            if (!prNumber) {
+              core.warning(`Could not resolve PR number for workflow_run ${run.id}; skipping comment.`);
+              return;
+            }
+
+            const marker = '<!-- connectiq-memory-ci -->';
+            const reportsDir = path.join(process.env.RUNNER_TEMP, 'reports');
+            const rows = [];
+
+            if (fs.existsSync(reportsDir)) {
+              const files = fs.readdirSync(reportsDir).filter(f => f.endsWith('.json')).sort();
+              for (const file of files) {
+                const data = JSON.parse(fs.readFileSync(path.join(reportsDir, file), 'utf8'));
+                const icon = data.status === 'success' ? '✅' : '❌';
+                rows.push(
+                  `| \`${data.device}\` | ${icon} \`${data.status}\` | ${data.total} | ${data.used} | ${data.free} |`
+                );
+              }
+            }
+
+            const body = [
+              marker,
+              '### Connect IQ Memory Usage',
+              '',
+              '| Device | Status | Total | Used | Free |',
+              '| --- | --- | --- | --- | --- |',
+              ...(rows.length ? rows : ['| _none_ | ❌ `missing` | N/A | N/A | N/A |']),
+              '',
+              `_Source: \`HomeAssistantApp onReturnFetchMenuConfig()\` on commit \`${run.head_sha.slice(0, 7)}\`_`
+            ].join('\n');
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: prNumber
+            });
+
+            const existing = comments.find(c => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: prNumber,
+                body
+              });
+            }

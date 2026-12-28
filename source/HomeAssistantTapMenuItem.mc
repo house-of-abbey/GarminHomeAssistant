@@ -75,8 +75,7 @@ class HomeAssistantTapMenuItem extends HomeAssistantMenuItem {
     //! Call a Home Assistant action only after checks have been done for confirmation or PIN entry.
     //
     function callAction() as Void {
-        var hasTouchScreen = System.getDeviceSettings().isTouchScreen;
-        if (mPin && hasTouchScreen) {
+        if (mPin && ($ has :HomeAssistantPinConfirmationView) && ($ has :HomeAssistantPinConfirmationDelegate)) {
             var pin = Settings.getPin();
             if (pin != null) {
                 var pinConfirmationView = new HomeAssistantPinConfirmationView();

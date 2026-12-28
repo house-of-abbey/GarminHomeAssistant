@@ -1,0 +1,20 @@
+{
+  "$schema": "https://raw.githubusercontent.com/house-of-abbey/GarminHomeAssistant/main/config.schema.json",
+  "title": "Small",
+  "glance": {
+    "type": "info",
+    "content": "Sun: {{ state_translated('sun.sun') }}"
+  },
+  "items": [
+    {
+      "name": "Sun",
+      "type": "info",
+      "content": "{{ state_translated('sun.sun') }}"
+    },
+    {
+      "name": "Weather",
+      "type": "info",
+      "content": "{{ state_translated('weather.forecast_home') }}"
+    }
+  ]
+}
