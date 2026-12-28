@@ -30,13 +30,15 @@ class HomeAssistantApp extends Application.AppBase {
     static const scStorageKeyMenu    as Lang.String = "menu";
     static const scStorageKeyMenuSum as Lang.String = "menu_sum";
     static const scStorageKeyGlance  as Lang.String = "glance";
+    static const scStorageKeyTexts   as Lang.String = "glance_texts";
+    static const scStorageKeyStates  as Lang.String = "menu_states";
 
     private var mApiStatus      as Lang.String?;
     private var mHaMenu         as HomeAssistantView?;  
     private var mMenuLoader     as HomeAssistantMenuLoader?;
     private var mMenuUpdater    as HomeAssistantMenuUpdater?;
     private var mGlanceTemplates as Lang.Dictionary? = null;
-    private var mGlanceTexts    as Lang.Dictionary? = null;
+    private var mGlanceTexts    as HomeAssistantGlanceTexts? = null;
     private var mQuitTimer      as QuitTimer?;
     private var mGlanceTimer    as Timer.Timer?;
     private var mIsApp          as Lang.Boolean     = false; // Or Widget
@@ -95,6 +97,9 @@ class HomeAssistantApp extends Application.AppBase {
         //
         // Classes which are used for the glance view, needed to be tagged
         // with "(:glance)".
+        if ((mMenuUpdater != null) && (mMenuUpdater has :keepStates)) {
+            mMenuUpdater.keepStates();
+        }
     }
 
     //! Returns the initial view of the application.
@@ -120,6 +125,9 @@ class HomeAssistantApp extends Application.AppBase {
     function buildMenu(menu as Lang.Dictionary) as HomeAssistantView {
         mHaMenu      = new HomeAssistantView(menu, null);
         mMenuUpdater = new HomeAssistantMenuUpdater(self, mHaMenu);
+        if (mMenuUpdater has :restoreStates) {
+            mMenuUpdater.restoreStates();
+        }
         mQuitTimer.begin();
         if (!Settings.getWebhookId().equals("") && !Settings.getClearWebhookId()) {
             startUpdates();
@@ -165,6 +173,7 @@ class HomeAssistantApp extends Application.AppBase {
                     }
                 }
                 // System.println("HomeAssistantApp glanceTemplate() " + mGlanceTemplates);
+                mGlanceTexts = new HomeAssistantGlanceTexts();
             } else { // if glance["type"].equals("status")
                 mGlanceTemplates = null;
             }
@@ -319,8 +328,8 @@ class HomeAssistantApp extends Application.AppBase {
                 break;
 
             case 200:
-                if ((data != null) && (data instanceof Lang.Dictionary)) {
-                    mGlanceTexts = data;
+                if ((data != null) && (data instanceof Lang.Dictionary) && (mGlanceTexts != null)) {
+                    mGlanceTexts.set(data);
                 }
                 WatchUi.requestUpdate();
                 break;
@@ -394,15 +403,17 @@ class HomeAssistantApp extends Application.AppBase {
     //! @return A string derived from the glance template (or null)
     //
     function getGlanceText() as Lang.String? {
-        return (mGlanceTexts == null) ? null : mGlanceTexts["content"];
+        var texts = getGlanceTexts();
+        return (texts == null) ? null : texts["content"];
     }
 
     //! Return all the rendered fields of the customised glance, see `HomeAssistantGlanceView.scFields`.
+    //! These are from the previous glance for a short time at the start, see `HomeAssistantGlanceTexts`.
     //!
     //! @return A dictionary with the field names as keys (or null)
     //
     function getGlanceTexts() as Lang.Dictionary? {
-        return mGlanceTexts;
+        return (mGlanceTexts == null) ? null : mGlanceTexts.get();
     }
 
     //! Return the Menu construction status.
