@@ -27,8 +27,9 @@ using Toybox.Timer;
 //
 (:glance, :background)
 class HomeAssistantApp extends Application.AppBase {
-    static const scStorageKeyMenu   as Lang.String = "menu";
-    static const scStorageKeyGlance as Lang.String = "glance";
+    static const scStorageKeyMenu    as Lang.String = "menu";
+    static const scStorageKeyMenuSum as Lang.String = "menu_sum";
+    static const scStorageKeyGlance  as Lang.String = "glance";
 
     private var mApiStatus      as Lang.String?;
     private var mHaMenu         as HomeAssistantView?;  
@@ -217,6 +218,7 @@ class HomeAssistantApp extends Application.AppBase {
                             // "Keys and values are limited to 8 KB each, and a total of 128 KB of storage is available."
                             // "Storage.setValue() fails with an uncatchable out-of-memory error."
                             Storage.setValue(scStorageKeyMenu, data as Lang.Dictionary);
+                            Storage.setValue(scStorageKeyMenuSum, HomeAssistantMenuUpdater.checksum(data));
                             // Store the smaller glance section of the menu separately so the Glance view can retrieve it within memory limits.
                             var glance = (data as Lang.Dictionary)["glance"];
                             if (glance != null) {
