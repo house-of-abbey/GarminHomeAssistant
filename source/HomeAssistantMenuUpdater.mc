@@ -45,7 +45,7 @@ class HomeAssistantMenuUpdater {
     private var mIsCacheChecked as Lang.Boolean     = false;
     //! True when an makeWebRequest() has been sent but the response not yet received.
     //! Issue #401 suggests we ned to prevent multiple simultaneous requests, which can happen if the
-    //!user taps the menu repeatedly.
+    //! user taps the menu repeatedly.
     private var mUpdateInFlight as Lang.Boolean     = false;
 
     //! Class Constructor
