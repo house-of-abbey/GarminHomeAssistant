@@ -45,7 +45,7 @@ For example:
 
 The 'status' view will persist showing until the API becomes available as without the API the custom template cannot be evaluated.
 
-It takes a moment to evaluate the template. Until then, the Glance view starts with the text of the previous one for up to 10 seconds.
+It takes a moment to evaluate the template. Until then, the Glance view starts with the text of the previous one for up to 10 seconds. The background service can [keep this text recent](../BackgroundService.md#refreshing-the-glance-and-the-menu), which is off by default.
 
 You may make this as complicated as you like! But you have limited space and only ASCII text characters. **It is essential to turn on menu caching in order to display of the template**. This is a change in v3.11 where multiple users are now making larger JSON menus than was originally envisaged for this watch application. As a result the Glance view would fail with an untrapable (fatal) _"Error: Out Of Memory Error"_. A work around is to pull out the glance subsection of the menu and cache that separately during execution of the full application, but that means any changes to the customised Glance view do not show until after the full application has been run.
 

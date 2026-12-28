@@ -75,6 +75,10 @@
   <string id="SettingsShowTypeIcons">Show the type icons in front of menu items? Turn off to give the menu text more room. Toggle switches are always shown.</string>
   <string id="SettingsEnableBatteryLevel">Enable the background service to send the device battery level, location and (if supported) activity data to HomeAssistant.</string>
   <string id="SettingsBatteryLevelRefreshRate">The refresh rate (in minutes) at which the background service should repeat sending data.</string>
+  <string id="SettingsBackgroundRefresh">Refresh in the background</string>
+  <string id="SettingsBackgroundRefreshDescription">The background service can fetch the text of the glance and the states in the menu from time to time, so that both start with recent ones. The menu must be cached.</string>
+  <string id="SettingsGlanceRefreshRate">Refresh the glance in the background every so many minutes. 0 to turn off, otherwise at least 5. 60 or more is recommended to save battery.</string>
+  <string id="SettingsMenuRefreshRate">Refresh the states in the menu in the background every so many minutes. 0 to turn off, otherwise at least 5. 120 or more is recommended to save battery.</string>
   <string id="SettingsUserHttpHeader">User supplied HTTP headers</string>
   <string id="SettingsUserHttpHeaderDescription">Some HomeAssistant installations require the specification of custom HTTP headers in order to function.</string>
   <string id="SettingsUserHttpHeader1Name">User supplied HTTP-Header 1: Name</string>

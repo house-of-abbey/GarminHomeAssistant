@@ -8,6 +8,8 @@ The background service can report the following statuses from your device to you
 - Location and location accuracy.
 - Activity information, but only if your device supports API level 3.2.0. If your device does not support this API level, this information is simply omitted. How do you know? Easiest way is to see if the data is reported.
 
+It can also fetch the text of the glance and the states in the menu from your HomeAssistant, see [Refreshing the Glance and the Menu](#refreshing-the-glance-and-the-menu).
+
 If your device does not support the background service, the application will clear this setting after you have enabled it. This tells you that you are unable to take advantage of the background reporting service for the functions below.
 
 ## Limits
@@ -51,6 +53,29 @@ From version 2.6 the application includes reporting your activity. The activity 
 
 The application only provides the integers without translation. When using the values in HomeAssistant, you will need to provide you own mapping from the `Activity` enumerated type to the human readable text. As developers of the application we are pushing this translation to the server to keep the Garmin application code 'lean'. You will also need to add to both the list of activities (sports) and sub-activities (sub-sports) an interpretation of integer `-1` for no activity/sub-activity at present.
 
+## Refreshing the Glance and the Menu
+
+It takes a moment until HomeAssistant has evaluated the templates. Until then the glance displays the text of the previous glance, and a [cached menu](README.md#changes-to-the-json-dashboard-definition--caching) displays the states it had when the application was last open. The background service can fetch both from time to time, so that they are recent when you look at them. The two settings for this are in the group _Refresh in the background_, both with an interval in minutes:
+
+| Setting | Default | Suggested | What it fetches |
+|:--------|:-------:|:---------:|:----------------|
+| Refresh the glance in the background             | 0 (off) | 60 | The text of a [customised glance](examples/Glance.md#customised-view), once this has been displayed for the first time |
+| Refresh the states in the menu in the background | 0 (off) | 120 | The states of all items, including those in groups |
+
+**The menu must be cached for both of them**, because the application only stores the templates of the glance and the menu then. Without the cache the group is disabled in the settings, and nothing is fetched in the background.
+
+The glance is worth the shorter interval, as you look at it more often. The shortest interval possible is 5 minutes, but refreshing more often than suggested is not recommended as each refresh costs some battery.
+
+- Run the application once after changing these settings, just as for [reporting](#start-reporting). This includes setting them to 0 to stop the refresh.
+- Open the application once after changing the menu too. It stores the menu's templates for the background service when it exits.
+- This only fetches data. It does not report any of the above to HomeAssistant.
+- An application has only one background service. It runs as often as the shorter of the two intervals, and the other one is due at the first run after its own interval. When reporting is enabled too, the service only runs at the rate chosen for that.
+- Nothing is fetched while the phone is not connected. When a request fails, the next attempt is after the interval.
+- A larger menu takes more requests, as the background service has little memory. For example, a menu with 24 items takes 8 of them. A refresh is limited to 30 seconds, so with a slow connection the last items of a very large menu may keep their older states.
+
+> [!IMPORTANT]
+> This is not available on older devices with limited (~98kB) memory, Descent G1 (`descentg1`), Instinct 2 (`instinct2`), Instinct 2S (`instinct2s`), Instinct 2X (`instinct2x`) and Instinct Crossover (`instinctcrossover`). The two settings are still displayed there, but have no effect. On other devices with little memory, a very large menu may start without states.
+
 ## Start Reporting
 
 The main drawback of this solution is that the Garmin application must be run once with the feature enabled in the settings before reporting will start. Reporting continues after you have exited the application. This is a limit we cannot code around.
@@ -63,7 +88,7 @@ If this is not the case, head over to the [troubleshooting page](Troubleshooting
 
 ## Stop Reporting
 
-To stop the reporting, the option must be turned off in the settings and then the application run once. Running the application then removes the background service. Both the enable and repeat time settings can be changed whilst the application is running (i.e. live) and the background service will be amended.
+To stop the reporting, the option must be turned off in the settings and then the application run once. Running the application then removes the background service, unless it still has to [refresh the glance or the menu](#refreshing-the-glance-and-the-menu). Both the enable and repeat time settings can be changed whilst the application is running (i.e. live) and the background service will be amended.
 
 ## Renaming the device
 

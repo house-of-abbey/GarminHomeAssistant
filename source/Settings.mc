@@ -20,7 +20,6 @@ using Toybox.WatchUi;
 using Toybox.System;
 // Battery Level Reporting
 using Toybox.Background;
-using Toybox.Time;
 
 //! Home Assistant settings. 
 //!
@@ -87,11 +86,8 @@ class Settings {
         mShowTypeIcons         = Properties.getValue("show_type_icons");
         mIsSensorsEnabled      = Properties.getValue("enable_battery_level");
         mBatteryRefreshRate    = Properties.getValue("battery_level_refresh_rate");
-        mUserHeader1Name       = Properties.getValue("user_http_header1_name");
-        mUserHeader1Value      = Properties.getValue("user_http_header1_value");
-        mUserHeader2Name       = Properties.getValue("user_http_header2_name");
-        mUserHeader2Value      = Properties.getValue("user_http_header2_value");
         mClearWebhookId        = Properties.getValue("clear_webhook_id");
+        updateHttpHeaders();
 
         if (mIsApp && mMenuCheck && !mCacheConfig) {
             unsetMenuCheck();
@@ -102,6 +98,15 @@ class Settings {
                 // NB. Cannot show an Alert() here.
             }
         }
+    }
+
+    //! Read only the user's HTTP headers, for the background service which does not need the other settings.
+    //
+    static function updateHttpHeaders() as Void {
+        mUserHeader1Name       = Properties.getValue("user_http_header1_name");
+        mUserHeader1Value      = Properties.getValue("user_http_header1_value");
+        mUserHeader2Name       = Properties.getValue("user_http_header2_name");
+        mUserHeader2Value      = Properties.getValue("user_http_header2_value");
     }
 
     //! A webhook is required for non-privileged API calls.
@@ -131,17 +136,7 @@ class Settings {
                             mWebhookManager.registerWebhookSensors();
                         }
                     }
-                    if (mIsSensorsEnabled) {
-                        // Create the timed activity
-                        if ((Background.getTemporalEventRegisteredTime() == null) or
-                            (Background.getTemporalEventRegisteredTime() != (mBatteryRefreshRate * 60))) {
-                            Background.registerForTemporalEvent(new Time.Duration(mBatteryRefreshRate * 60)); // Convert to seconds
-                            Background.registerForActivityCompletedEvent();
-                        }
-                    } else if (Background.getTemporalEventRegisteredTime() != null) {
-                        Background.deleteTemporalEvent();
-                        Background.deleteActivityCompletedEvent();
-                    }
+                    mWebhookManager.registerBackgroundEvents();
                 }
             } else {
                 // Explicitly disable the background event which persists when the application closes.
