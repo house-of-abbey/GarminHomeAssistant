@@ -33,6 +33,7 @@ class HomeAssistantApp extends Application.AppBase {
 
     private var mApiStatus      as Lang.String?;
     private var mHaMenu         as HomeAssistantView?;  
+    private var mMenuLoader     as HomeAssistantMenuLoader?;
     private var mMenuUpdater    as HomeAssistantMenuUpdater?;
     private var mGlanceTemplates as Lang.Dictionary? = null;
     private var mGlanceTexts    as Lang.Dictionary? = null;
@@ -106,250 +107,24 @@ class HomeAssistantApp extends Application.AppBase {
         mApiStatus   = WatchUi.loadResource($.Rez.Strings.Checking) as Lang.String;
         Settings.update();
 
-        if (Settings.getApiKey().length() == 0) {
-            setApiStatus(WatchUi.loadResource($.Rez.Strings.Unconfigured) as Lang.String);
-            // System.println("HomeAssistantApp getInitialView(): No API key in the application Settings.");
-            return ErrorView.create(WatchUi.loadResource($.Rez.Strings.NoAPIKey) as Lang.String);
-        } else if (Settings.getApiUrl().length() == 0) {
-            setApiStatus(WatchUi.loadResource($.Rez.Strings.Unconfigured) as Lang.String);
-            // System.println("HomeAssistantApp getInitialView(): No API URL in the application Settings.");
-            return ErrorView.create(WatchUi.loadResource($.Rez.Strings.NoApiUrl) as Lang.String);
-        } else if (Settings.getApiUrl().substring(-1, Settings.getApiUrl().length()).equals("/")) {
-            setApiStatus(WatchUi.loadResource($.Rez.Strings.Unconfigured) as Lang.String);
-            // System.println("HomeAssistantApp getInitialView(): API URL must not have a trailing slash '/'.");
-            return ErrorView.create(WatchUi.loadResource($.Rez.Strings.TrailingSlashErr) as Lang.String);
-        } else if (Settings.getConfigUrl().length() == 0) {
-            // System.println("HomeAssistantApp getInitialView(): No configuration URL in the application settings.");
-            return ErrorView.create(WatchUi.loadResource($.Rez.Strings.NoConfigUrl) as Lang.String);
-        } else if (Settings.getPin() == null) {
-            // System.println("HomeAssistantApp getInitialView(): Invalid PIN in application settings.");
-            return ErrorView.create(WatchUi.loadResource($.Rez.Strings.SettingsPinError) as Lang.String);
-        } else if (! System.getDeviceSettings().phoneConnected and Settings.getWifiLteExecutionEnabled() and ! hasCachedMenu()) {
-            setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
-            // System.println("HomeAssistantApp getInitialView(): No Phone connection, no cached menu, skipping API call.");
-            return ErrorView.create(WatchUi.loadResource($.Rez.Strings.NoPhoneNoCache) as Lang.String);
-        } else if (! System.getDeviceSettings().phoneConnected and ! Settings.getWifiLteExecutionEnabled()) {
-            setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
-            // System.println("HomeAssistantApp getInitialView(): No Phone connection and Wi-Fi disabled, skipping API call.");
-            return ErrorView.create(WatchUi.loadResource($.Rez.Strings.NoPhone) as Lang.String);
-        } else if (! System.getDeviceSettings().connectionAvailable and ! Settings.getWifiLteExecutionEnabled()) {
-            setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
-            // System.println("HomeAssistantApp getInitialView(): No Internet connection and Wi-Fi disabled, skipping API call.");
-            return ErrorView.create(WatchUi.loadResource($.Rez.Strings.NoInternet) as Lang.String);
-        } else {
-            var isCached = fetchMenuConfig();
-            var ret      = null;
-            fetchApiStatus();
-            if (isCached) {
-                ret = [mHaMenu, new HomeAssistantViewDelegate(true)];
-            } else {
-                ret = [new WatchUi.View(), new WatchUi.BehaviorDelegate()];
-            }
-            // Separated from Settings.update() in order to call after fetchMenuConfig() and not call it on changed settings.
-            Settings.webhook();
-            return ret;
-        }
-    }
-
-    //! Callback function after completing the GET request to fetch the configuration menu.
-    //!
-    //! @param responseCode Response code.
-    //! @param data         Response data.
-    //
-    function onReturnFetchMenuConfig(
-        responseCode as Lang.Number,
-        data         as Null or Lang.Dictionary or Lang.String
-    ) as Void {
-        // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Code: " + responseCode);
-        // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Data: " + data);
-
-        switch (responseCode) {
-            case Communications.BLE_HOST_TIMEOUT:
-            case Communications.BLE_CONNECTION_UNAVAILABLE:
-                // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Code: BLE_HOST_TIMEOUT or BLE_CONNECTION_UNAVAILABLE, Bluetooth connection severed.");
-                if (mIsApp) {
-                    ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoPhone) as Lang.String);
-                }
-                break;
-
-            case Communications.BLE_QUEUE_FULL:
-                // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Code: BLE_QUEUE_FULL, API calls too rapid.");
-                if (mIsApp) {
-                    ErrorView.show(WatchUi.loadResource($.Rez.Strings.ApiFlood) as Lang.String);
-                }
-                break;
-
-            case Communications.NETWORK_REQUEST_TIMED_OUT:
-                // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Code: NETWORK_REQUEST_TIMED_OUT, check Internet connection.");
-                if (mIsApp) {
-                    ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoResponse) as Lang.String);
-                }
-                break;
-
-            case Communications.INVALID_HTTP_BODY_IN_NETWORK_RESPONSE:
-                // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Code: INVALID_HTTP_BODY_IN_NETWORK_RESPONSE, check JSON is returned.");
-                if (mIsApp) {
-                    ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoJson) as Lang.String);
-                }
-                break;
-
-            case Communications.SECURE_CONNECTION_REQUIRED:
-                // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Code: SECURE_CONNECTION_REQUIRED, check API URL setting.");
-                if (mIsApp) {
-                    ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoHTTPS) as Lang.String);
-                }
-                break;
-
-            case 404:
-                // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Code: 404, page not found. Check Configuration URL setting.");
-                if (mIsApp) {
-                    ErrorView.show(WatchUi.loadResource($.Rez.Strings.ConfigUrlNotFound) as Lang.String);
-                }
-                break;
-
-            case 200:
-                if (data != null) {
-                    if (mIsApp) {
-                        var stats = System.getSystemStats(); // stats.* values in bytes
-                        System.println("HomeAssistantApp onReturnFetchMenuConfig() Memory: total=" + stats.totalMemory + ", used=" + stats.usedMemory + ", free=" + stats.freeMemory);
-                        if (Settings.getCacheConfig()) {
-                            // This call can crash a glance with "Error: Out Of Memory Error"
-                            // https://forums.garmin.com/developer/connect-iq/i/bug-reports/storage-setvalue-should-handle-memory-limits-gracefully
-                            // "Keys and values are limited to 8 KB each, and a total of 128 KB of storage is available."
-                            // "Storage.setValue() fails with an uncatchable out-of-memory error."
-                            Storage.setValue(scStorageKeyMenu, data as Lang.Dictionary);
-                            Storage.setValue(scStorageKeyMenuSum, HomeAssistantMenuUpdater.checksum(data));
-                            // Store the smaller glance section of the menu separately so the Glance view can retrieve it within memory limits.
-                            var glance = (data as Lang.Dictionary)["glance"];
-                            if (glance != null) {
-                                Storage.setValue(scStorageKeyGlance, glance as Lang.Dictionary);
-                            }
-                        }
-                    }
-                }
-                if (mIsApp) {
-                    if (data == null) {
-                        ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoJson) as Lang.String);
-                    } else if (data.size() == 0) {
-                        ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoMenu) as Lang.String);
-                    } else {
-                        buildMenu(data);
-                        WatchUi.switchToView(mHaMenu, new HomeAssistantViewDelegate(false), WatchUi.SLIDE_IMMEDIATE);
-                    }
-                }
-                break;
-
-            default:
-                // System.println("HomeAssistantApp onReturnFetchMenuConfig(): Unhandled HTTP response code = " + responseCode);
-                if (mIsApp) {
-                    ErrorView.show(WatchUi.loadResource($.Rez.Strings.UnhandledHttpErr) as Lang.String + responseCode);
-                }
-                break;
-        }
-        WatchUi.requestUpdate();
-    }
-
-    //! Can we use the cached menu?
-    //!
-    //! @return Return true if there's a menu in cache, and if the user has enabled the cache and 
-    //!         has not requested to have the cache refreshed.
-    //
-    function hasCachedMenu() as Lang.Boolean {
-        if (Settings.getClearCache() || !Settings.getCacheConfig()) {
-            return false;
-        }
-        return (Storage.getValue(scStorageKeyMenu) as Lang.Dictionary) != null;
-    }
-
-    //! Fetch the menu configuration over HTTPS, which might be locally cached.
-    //!
-    //! @return Return true if the menu came from the cache, otherwise false. This is because fetching
-    //!         the menu when not in the cache is asynchronous and affects how the views are managed.
-    //
-    function fetchMenuConfig() as Lang.Boolean {
-        // System.println("Menu URL = " + Settings.getConfigUrl());
-        if (Settings.getConfigUrl().equals("")) {
-            WatchUi.requestUpdate();
-        } else {
-            var menu = Storage.getValue(scStorageKeyMenu) as Lang.Dictionary;
-            if (menu != null and (Settings.getClearCache() || !Settings.getCacheConfig())) {
-                // System.println("HomeAssistantApp fetchMenuConfig(): Clearing cached menu on user request.");
-                Storage.deleteValue(scStorageKeyMenu);
-                Storage.deleteValue(scStorageKeyGlance);
-                menu = null;
-                Settings.unsetClearCache();
-            }
-            if (menu == null) {
-                // System.println("HomeAssistantApp fetchMenuConfig(): Menu not cached, fetching.");
-                fetchMenuConfigBasic(method(:onReturnFetchMenuConfig));
-            } else {
-                WatchUi.requestUpdate();
-                buildMenu(menu);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    //! The basic API call to fetch the menu configuration, with cache management issues managed by external supporting
-    //! code. This is factored out separately so that it can be reused to check and validate the cached menu.
-    //!
-    //! @param responseCallback The method to call on completion of the GET request.
-    //
-    function fetchMenuConfigBasic(
-        responseCallback as (
-            Method(
-                responseCode as Lang.Number,
-                data         as Lang.Dictionary or Lang.String or Null
-            ) as Void
-        ) or (
-            Method(
-                responseCode as Lang.Number,
-                data         as Lang.Dictionary or Lang.String or Null,
-                context      as Lang.Object
-            ) as Void
-        )
-    ) {
-        // System.println("HomeAssistantApp fetchMenuConfigBasic(): Fetching JSON menu.");
-        var internetAvailable = System.getDeviceSettings().connectionAvailable;
-        if (! System.getDeviceSettings().phoneConnected or ! internetAvailable) {
-            // System.println("HomeAssistantApp fetchMenuConfigBasic(): No Phone connection, skipping API call.");
-            var errorRez = $.Rez.Strings.NoPhone;
-            if (Settings.getWifiLteExecutionEnabled()) {
-                errorRez = $.Rez.Strings.NoPhoneNoCache;
-            } else if (! internetAvailable) {
-                errorRez = $.Rez.Strings.Unavailable;
-            }
-            if (!mIsApp) {
-                WatchUi.requestUpdate();
-            } else {
-                ErrorView.show(WatchUi.loadResource(errorRez) as Lang.String);
-            }
-        } else {
-            Communications.makeWebRequest(
-                Settings.getConfigUrl(),
-                null,
-                {
-                    :method       => Communications.HTTP_REQUEST_METHOD_GET,
-                    :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON,
-                    :headers      => Settings.augmentHttpHeaders({})
-                },
-                responseCallback
-            );
-        }
+        mMenuLoader  = new HomeAssistantMenuLoader(self);
+        return mMenuLoader.getInitialView();
     }
 
     //! Build the menu and store in `mHaMenu`. Then start updates if necessary.
     //!
-    //! @param menu The dictionary derived from the JSON menu fetched by `fetchMenuConfig()`.
+    //! @param menu The dictionary derived from the JSON menu fetched by `HomeAssistantMenuLoader.fetchMenuConfig()`.
+    //!
+    //! @return The menu
     //
-    private function buildMenu(menu as Lang.Dictionary) {
+    function buildMenu(menu as Lang.Dictionary) as HomeAssistantView {
         mHaMenu      = new HomeAssistantView(menu, null);
         mMenuUpdater = new HomeAssistantMenuUpdater(self, mHaMenu);
         mQuitTimer.begin();
         if (!Settings.getWebhookId().equals("") && !Settings.getClearWebhookId()) {
             startUpdates();
         } // If not, this will be done via a chain in Settings.webhook() and mWebhookManager.requestWebhookId() that registers the sensors.
+        return mHaMenu;
     }
 
     //! See `HomeAssistantMenuUpdater.startUpdates()`.
