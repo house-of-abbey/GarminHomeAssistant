@@ -375,7 +375,7 @@ You may choose to cache your menu definition on your device in order to reduce t
 
 **Summary:** The two cache options are therefore distinct, the **first is a manual** forced refresh (the old way). The menu is refreshed on start up and no restart is required. The **second enables automatic checking** after starting and after presenting a usable menu with no extra delay but then any detected changes require a restart.
 
-A cached menu also starts with the states it had when the application was last open, except on older devices with limited (~98kB) memory. They are replaced as soon as HomeAssistant has returned the present ones. On other devices with little memory, a very large menu may start without them.
+A cached menu also starts with the states it had when the application was last open, except on older devices with limited (~98kB) memory. They are replaced as soon as HomeAssistant has returned the present ones. On other devices with little memory, a very large menu may start without them. The background service can [keep these states recent](BackgroundService.md#refreshing-the-glance-and-the-menu), and those of the glance too. This is off by default, and only available when the menu is cached.
 
 Whilst it would be a smoother experience, there are no plans to make the menu definition update dynamically recreate the rendered menu items without a restart because:
 

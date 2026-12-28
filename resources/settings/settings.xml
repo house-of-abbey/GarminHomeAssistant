@@ -132,6 +132,26 @@
   </setting>
 
   <group
+    id="BackgroundRefresh"
+    title="@Strings.SettingsBackgroundRefresh"
+    description="@Strings.SettingsBackgroundRefreshDescription"
+    enableIfTrue="@Properties.cache_config"
+  >
+    <setting
+      propertyKey="@Properties.glance_refresh_rate"
+      title="@Strings.SettingsGlanceRefreshRate"
+    >
+      <settingConfig type="numeric" min="0" max="1440" />
+    </setting>
+    <setting
+      propertyKey="@Properties.menu_refresh_rate"
+      title="@Strings.SettingsMenuRefreshRate"
+    >
+      <settingConfig type="numeric" min="0" max="1440" />
+    </setting>
+  </group>
+
+  <group
     id="HttpHeader"
     title="@Strings.SettingsUserHttpHeader"
     description="@Strings.SettingsUserHttpHeaderDescription"

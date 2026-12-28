@@ -13,6 +13,7 @@
 //
 //-----------------------------------------------------------------------------------
 
+using Toybox.Application.Properties;
 using Toybox.Application.Storage;
 using Toybox.Communications;
 using Toybox.Graphics;
@@ -33,6 +34,12 @@ class HomeAssistantMenuUpdater {
     //! `Storage.setValue()` fails with an uncatchable "Out Of Memory Error" when the free memory is less
     //! than about 3.2 times the size of the value (measured in the simulator), so leave a margin.
     private static const scStoreMemory = 4;
+    //! The most characters of templates for the background service to render at a time.
+    (:keptStates)
+    private static const scPartLength       as Lang.Number = 600;
+    //! The memory used for each template in addition to its characters, as an approximate number of them.
+    (:keptStates)
+    private static const scTemplateOverhead as Lang.Number = 40;
     //! Only hold on to the states when more memory than this is free, as the next ones are fetched meanwhile.
     (:keptStates)
     private static const scHoldMemory       as Lang.Number = 12288;
@@ -514,9 +521,9 @@ class HomeAssistantMenuUpdater {
         }
     }
 
-    //! Start with the states from when the application was last open, as it takes a moment to fetch the present ones. Only
-    //! do so when they are about to be replaced, as the user cannot tell they are old. This is for the top level menu,
-    //! `compileTemplates()` does the submenus.
+    //! Start with the states from when the application was last open, or newer ones from the background service, as it
+    //! takes a moment to fetch the present ones. Only do so when they are about to be replaced, as the user cannot tell
+    //! they are old. This is for the top level menu, `compileTemplates()` does the submenus.
     //
     (:keptStates)
     function restoreStates() as Void {
@@ -526,9 +533,32 @@ class HomeAssistantMenuUpdater {
             if (mKept != null) {
                 compileTopTemplates();
                 if (isKept(mKept, false)) {
+                    addRefreshedStates(mKept[3] as Lang.Dictionary, mKept[2] as Lang.Number);
                     displayStates(mKept[3] as Lang.Dictionary, 0);
                 }
             }
+        }
+    }
+
+    //! Replace states by those the background service has fetched later, which are stored in parts.
+    //!
+    //! @param states The states to amend.
+    //! @param time   When these were stored, in seconds.
+    //
+    (:keptStates)
+    private function addRefreshedStates(states as Lang.Dictionary, time as Lang.Number) as Void {
+        var i    = 0;
+        var part = Storage.getValue(HomeAssistantApp.scStorageKeyStates + i) as Lang.Array?;
+        while (part != null) {
+            if ((part[0] as Lang.Number) >= time) {
+                var refreshed = part[1] as Lang.Dictionary;
+                var keys      = refreshed.keys();
+                for (var j = 0; j < keys.size(); j++) {
+                    states[keys[j]] = refreshed[keys[j]];
+                }
+            }
+            i++;
+            part = Storage.getValue(HomeAssistantApp.scStorageKeyStates + i) as Lang.Array?;
         }
     }
 
@@ -552,24 +582,85 @@ class HomeAssistantMenuUpdater {
     (:keptStates)
     function setStates(states as Lang.Dictionary?) as Void {
         if (states == null) {
-            Storage.deleteValue(HomeAssistantApp.scStorageKeyStates);
+            // The time also invalidates what the background service has stored.
+            Storage.setValue(HomeAssistantApp.scStorageKeyStates, [mTopHash, mTemplatesHash, Time.now().value(), {}] as Lang.Array);
             mStates = null;
         } else {
             mStates = (System.getSystemStats().freeMemory > scHoldMemory) ? states : null;
         }
     }
 
-    //! Keep the latest states for `restoreStates()`. This is for when the application exits, as the states are fetched too
-    //! often to store them every time. The time is stored with them to be able to tell which states are newer.
+    //! Keep the latest states for `restoreStates()`, and the templates for the background service. This is for when the
+    //! application exits, as the states are fetched too often to store them every time.
     //
     (:keptStates)
     function keepStates() as Void {
-        if (mStates != null && Settings.getCacheConfig()) {
-            var kept = [mTopHash, mTemplatesHash, Time.now().value(), mStates] as Lang.Array;
-            // Running out of memory cannot be caught
-            if (System.getSystemStats().freeMemory > scStoreMemory * storageSize(kept)) {
-                Storage.setValue(HomeAssistantApp.scStorageKeyStates, kept);
+        if (
+            mStates != null && Settings.getCacheConfig() &&
+            store(HomeAssistantApp.scStorageKeyStates, [mTopHash, mTemplatesHash, Time.now().value(), mStates] as Lang.Array) &&
+            (Properties.getValue("menu_refresh_rate") as Lang.Number) > 0
+        ) {
+            keepTemplates();
+        }
+    }
+
+    //! Store the templates for the background service, which has no menu to get them from. They are in parts to
+    //! render one at a time, as that has little memory.
+    //
+    (:keptStates)
+    private function keepTemplates() as Void {
+        if (mTemplatesHash.equals(Storage.getValue(HomeAssistantApp.scStorageKeyTemplates))) {
+            return;
+        }
+        forgetTemplates();
+        var keys  = mTemplates.keys();
+        var part  = {};
+        var size  = 0;
+        var count = 0;
+        for (var i = 0; i < keys.size(); i++) {
+            var template = mTemplates[keys[i]]["template"] as Lang.String?;
+            var length   = scTemplateOverhead + ((template == null) ? 0 : template.length());
+            if (size > 0 && size + length > scPartLength) {
+                if (!store(HomeAssistantApp.scStorageKeyTemplates + count, part)) {
+                    return;
+                }
+                count++;
+                part = {};
+                size = 0;
             }
+            part[keys[i]] = mTemplates[keys[i]];
+            size += length;
+        }
+        if (size > 0 && store(HomeAssistantApp.scStorageKeyTemplates + count, part)) {
+            // The background service only uses the parts when they are complete.
+            Storage.setValue(HomeAssistantApp.scStorageKeyTemplates, mTemplatesHash);
+        }
+    }
+
+    //! Store a value if there is enough memory to do so, see `scStoreMemory`.
+    //!
+    //! @param key   The storage key.
+    //! @param value The value.
+    //!
+    //! @return True if the value has been stored.
+    //
+    (:keptStates)
+    private static function store(key as Lang.String, value as Lang.Array or Lang.Dictionary) as Lang.Boolean {
+        if (System.getSystemStats().freeMemory <= scStoreMemory * storageSize(value)) {
+            return false;
+        }
+        Storage.setValue(key, value);
+        return true;
+    }
+
+    //! Delete what is stored by `keepTemplates()`, and the states of these templates by the background service.
+    //
+    (:keptStates)
+    private static function forgetTemplates() as Void {
+        Storage.deleteValue(HomeAssistantApp.scStorageKeyTemplates);
+        for (var i = 0; Storage.getValue(HomeAssistantApp.scStorageKeyTemplates + i) != null; i++) {
+            Storage.deleteValue(HomeAssistantApp.scStorageKeyTemplates + i);
+            Storage.deleteValue(HomeAssistantApp.scStorageKeyStates + i);
         }
     }
 
@@ -578,6 +669,7 @@ class HomeAssistantMenuUpdater {
     (:keptStates)
     static function forgetStates() as Void {
         Storage.deleteValue(HomeAssistantApp.scStorageKeyStates);
+        forgetTemplates();
     }
 
     //! Construct the GET request to update all menu items.

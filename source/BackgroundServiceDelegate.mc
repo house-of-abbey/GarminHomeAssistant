@@ -15,12 +15,15 @@
 
 using Toybox.Lang;
 using Toybox.Application.Properties;
+using Toybox.Application.Storage;
 using Toybox.Background;
 using Toybox.System;
+using Toybox.Time;
 using Toybox.Activity;
 
 //! The background service delegate reports the Garmin watch's various status values
-//! back to the Home Assistant instance.
+//! back to the Home Assistant instance, and refreshes the texts of the glance and the states
+//! in the menu. Each of these is enabled by its own setting.
 //
 (:background)
 class BackgroundServiceDelegate extends System.ServiceDelegate {
@@ -31,15 +34,29 @@ class BackgroundServiceDelegate extends System.ServiceDelegate {
     //! The request in flight, sent again after a Bluetooth error.
     private var mCurrent as Lang.Array or Null = null;
     private var mRetries as Lang.Number = 0;
+    //! Are the glance and the menu still to be refreshed in this background run? They go last, and are
+    //! only prepared then as there is not enough memory for the other requests at the same time.
+    (:keptStates)
+    private var mGlancePending as Lang.Boolean = true;
+    (:keptStates)
+    private var mMenuPending   as Lang.Boolean = true;
+    //! The menu's templates are rendered in parts to fit in memory, see `HomeAssistantMenuUpdater.keepTemplates()`.
+    //! This is the next one.
+    (:keptStates)
+    private var mMenuPart      as Lang.Number = 0;
     //! A background run's first request can be refused at once with a Bluetooth error (Edge 850,
     //! firmware 33.22: -102 BLE_REQUEST_TOO_LARGE for ~200 bytes, every run); sent again right
     //! away it goes through.
     private const MAX_RETRIES = 2;
+    //! The free memory required to have one part of the menu's templates rendered, in bytes.
+    (:keptStates)
+    private const MIN_PART_MEMORY = 4096;
 
     //! Class Constructor
     //
     function initialize() {
         ServiceDelegate.initialize();
+        Settings.updateHttpHeaders();
     }
 
     //! Callback for every queued request: after a Bluetooth error (-1 to -104) the same request
@@ -54,20 +71,49 @@ class BackgroundServiceDelegate extends System.ServiceDelegate {
             mRetries++;
             send(mCurrent);
         } else {
+            if (self has :onReturnRefresh) {
+                onReturnRefresh(responseCode == 200 and data instanceof Lang.Dictionary ? data : null);
+            }
             sendNext();
+        }
+    }
+
+    //! Store the rendered templates of a refresh for the next glance and the application to start with. This is called
+    //! for every request, the others are ignored.
+    //! NB. Not private, as `has` does not find a private function.
+    //!
+    //! @param data The answer, or null if the request failed.
+    //
+    (:keptStates)
+    function onReturnRefresh(data as Lang.Dictionary or Null) as Void {
+        if (mMenuPart > 0) {
+            if (data == null) {
+                mMenuPending = false;
+            } else {
+                // Each part of the menu is stored at once, so the memory does not depend on the size of the menu. The time
+                // is to tell which states are newer.
+                mCurrent = null; // Release the memory of the templates
+                Storage.setValue(HomeAssistantApp.scStorageKeyStates + (mMenuPart - 1), [Time.now().value(), data] as Lang.Array);
+            }
+        } else if (data != null and mCurrent != null and "render_template".equals(mCurrent[0])) {
+            Storage.setValue(HomeAssistantApp.scStorageKeyTexts, data);
         }
     }
 
     //! Send the next queued request, or end the background run when none is left.
     //
     private function sendNext() as Void {
-        if (mQueue.size() == 0) {
-            mCurrent = null;
+        mCurrent = null;
+        if (mQueue.size() > 0) {
+            mCurrent = mQueue[0];
+            mQueue   = mQueue.slice(1, null);
+        } else {
+            mCurrent = (self has :refreshRequest) ? refreshRequest() : null;
+        }
+        if (mCurrent == null) {
             Background.exit(null);
             return;
         }
-        mCurrent = mQueue[0];
-        mQueue   = mQueue.slice(1, null);
         mRetries = 0;
         send(mCurrent);
     }
@@ -135,7 +181,93 @@ class BackgroundServiceDelegate extends System.ServiceDelegate {
         }
     }
 
-    //! Called periodically to send status updates to the Home Assistant instance.
+    //! Construct the next request to refresh the glance or the menu.
+    //! NB. Not private, as `has` does not find a private function.
+    //!
+    //! @return [type, data], or null if there is none.
+    //
+    (:keptStates)
+    function refreshRequest() as Lang.Array or Null {
+        if (!Properties.getValue("cache_config")) {
+            // The templates are only stored when the menu is cached. This has been turned off since.
+            return null;
+        }
+        var request = null;
+        if (mGlancePending) {
+            mGlancePending = false;
+            request        = glanceRequest();
+        }
+        if (request == null and mMenuPending) {
+            request = menuRequest();
+        }
+        return request;
+    }
+
+    //! Is it time for a refresh? The background service may run more often than this one needs.
+    //!
+    //! @param setting The property with the interval in minutes, or 0 for never. The time of the last refresh is stored
+    //!                with the same key.
+    //!
+    //! @return True if so, and then the refresh is recorded as done.
+    //
+    (:keptStates)
+    private function isDue(setting as Lang.String) as Lang.Boolean {
+        var rate = Properties.getValue(setting) as Lang.Number;
+        var now  = Time.now().value();
+        var last = Storage.getValue(setting) as Lang.Number?;
+        // Allow for the runs not being exactly on time, by half of the shortest interval.
+        if (rate <= 0 or (last != null and now >= last and now - last < rate * 60 - 150)) {
+            return false;
+        }
+        Storage.setValue(setting, now);
+        return true;
+    }
+
+    //! Construct the request to render the templates of the glance.
+    //!
+    //! @return [type, data], or null if there are none or it is not time to refresh them.
+    //
+    (:keptStates)
+    private function glanceRequest() as Lang.Array or Null {
+        var glance = Storage.getValue(HomeAssistantApp.scStorageKeyGlance) as Lang.Dictionary?;
+        if (
+            glance == null or !"info".equals(glance["type"]) or
+            // No glance has displayed any texts yet. Many devices do not support a glance for an application.
+            Storage.getValue(HomeAssistantApp.scStorageKeyTexts) == null or
+            !isDue("glance_refresh_rate")
+        ) {
+            return null;
+        }
+        var templates = {};
+        var fields    = glance.keys();
+        for (var i = 0; i < fields.size(); i++) {
+            if (!"type".equals(fields[i])) {
+                templates[fields[i]] = { "template" => glance[fields[i]] };
+            }
+        }
+        return ["render_template", templates];
+    }
+
+    //! Construct the request to render the next part of the menu's templates.
+    //!
+    //! @return [type, data], or null if there are none left or it is not time to refresh them.
+    //
+    (:keptStates)
+    private function menuRequest() as Lang.Array or Null {
+        var templates = null;
+        if (
+            (mMenuPart > 0 or (Storage.getValue(HomeAssistantApp.scStorageKeyTemplates) != null and isDue("menu_refresh_rate"))) and
+            // Running out of memory cannot be caught
+            System.getSystemStats().freeMemory > MIN_PART_MEMORY
+        ) {
+            templates = Storage.getValue(HomeAssistantApp.scStorageKeyTemplates + mMenuPart);
+            mMenuPart++;
+        }
+        mMenuPending = templates != null;
+        return mMenuPending ? ["render_template", templates] : null;
+    }
+
+    //! Called periodically to send status updates to the Home Assistant instance and refresh the glance and menu.
     //
     function onTemporalEvent() as Void {
         if (!System.getDeviceSettings().phoneConnected) {
@@ -145,6 +277,11 @@ class BackgroundServiceDelegate extends System.ServiceDelegate {
             // System.println("BackgroundServiceDelegate onTemporalEvent(): No Internet connection, skipping API call.");
             Background.exit(null);
         } else {
+            if (!Properties.getValue("enable_battery_level")) {
+                // Nothing to report, so only refresh.
+                sendNext();
+                return;
+            }
             var activity     = null;
             var sub_activity = null;
             if ((Activity has :getActivityInfo) and (Activity has :getProfileInfo)) {
