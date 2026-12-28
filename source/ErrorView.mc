@@ -41,6 +41,7 @@ class ErrorView extends ScalableView {
     private var mErrorIcon;
     private var mTextArea        as WatchUi.TextArea?;
     private var mAntiAlias       as Lang.Boolean         = false;
+    private var mBackground      as Graphics.ColorType   = Graphics.COLOR_BLUE;
 
     private static var instance;
     private static var mShown as Lang.Boolean = false;
@@ -55,6 +56,12 @@ class ErrorView extends ScalableView {
         mErrorIcon       = Application.loadResource(Rez.Drawables.ErrorIcon) as Graphics.BitmapResource;
         if (Graphics.Dc has :setAntiAlias) {
             mAntiAlias = true;
+        }
+        // The devices with a semi-octagon display are the monochrome ones. They display blue as white, which hides the
+        // white text and icon. NB. `System.SCREEN_SHAPE_SEMI_OCTAGON` needs API level 3.3, which not all of them have.
+        var shape = System.getDeviceSettings().screenShape;
+        if (shape != System.SCREEN_SHAPE_ROUND && shape != System.SCREEN_SHAPE_RECTANGLE) {
+            mBackground = Graphics.COLOR_BLACK;
         }
     }
 
@@ -86,7 +93,7 @@ class ErrorView extends ScalableView {
         if (mAntiAlias) {
             dc.setAntiAlias(true);
         }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLUE);
+        dc.setColor(Graphics.COLOR_WHITE, mBackground);
         dc.clear();
         dc.drawBitmap(w/2 - mErrorIcon.getWidth()/2, mErrorIconMargin, mErrorIcon);
         mTextArea.draw(dc);
