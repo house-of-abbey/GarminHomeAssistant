@@ -43,6 +43,10 @@ class HomeAssistantMenuUpdater {
     private var mTemplates      as Lang.Dictionary? = null;  // Cache of compiled templates
     private var mNotifiedNoBle  as Lang.Boolean     = false;
     private var mIsCacheChecked as Lang.Boolean     = false;
+    //! True when an makeWebRequest() has been sent but the response not yet received.
+    //! Issue #401 suggests we ned to prevent multiple simultaneous requests, which can happen if the
+    //!user taps the menu repeatedly.
+    private var mUpdateInFlight as Lang.Boolean     = false;
 
     //! Class Constructor
     //!
@@ -266,6 +270,7 @@ class HomeAssistantMenuUpdater {
         // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: " + responseCode);
         // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Data: " + data);
 
+        mUpdateInFlight = false;
         var status = WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String;
         switch (responseCode) {
             case Communications.BLE_HOST_TIMEOUT:
@@ -466,21 +471,25 @@ class HomeAssistantMenuUpdater {
                 }
                 // https://developers.home-assistant.io/docs/api/native-app-integration/sending-data/#render-templates
                 // System.println("HomeAssistantApp updateMenuItems() URL=" + url + ", Template='" + mTemplate + "'");
-                Communications.makeWebRequest(
-                    Settings.getApiUrl() + "/webhook/" + Settings.getWebhookId(),
-                    {
-                        "type" => "render_template",
-                        "data" => mTemplates
-                    },
-                    {
-                        :method       => Communications.HTTP_REQUEST_METHOD_POST,
-                        :headers      => Settings.augmentHttpHeaders({
-                            "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
-                        }),
-                        :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-                    },
-                    method(:onReturnUpdateMenuItems)
-                );
+                // System.println("HomeAssistantApp updateMenuItems() mUpdateInFlight=" + mUpdateInFlight);
+                if (!mUpdateInFlight) {
+                    mUpdateInFlight = true;
+                    Communications.makeWebRequest(
+                        Settings.getApiUrl() + "/webhook/" + Settings.getWebhookId(),
+                        {
+                            "type" => "render_template",
+                            "data" => mTemplates
+                        },
+                        {
+                            :method       => Communications.HTTP_REQUEST_METHOD_POST,
+                            :headers      => Settings.augmentHttpHeaders({
+                                "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
+                            }),
+                            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+                        },
+                        method(:onReturnUpdateMenuItems)
+                    );
+                }
             }
         }
     }
