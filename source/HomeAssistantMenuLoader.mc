@@ -17,6 +17,7 @@ using Toybox.Application.Storage;
 using Toybox.Communications;
 using Toybox.Lang;
 using Toybox.System;
+using Toybox.Timer;
 using Toybox.WatchUi;
 
 //! Loads the menu when the application is opened, from the cache or else from its URL.
@@ -26,8 +27,12 @@ using Toybox.WatchUi;
 //! "(:glance)" or "(:background)".
 //
 class HomeAssistantMenuLoader {
-    private var mApp  as HomeAssistantApp;
-    private var mMenu as HomeAssistantView?;
+    //! The time in ms for the cached menu to be displayed before `connect()`.
+    private static const scConnectDelayMs as Lang.Number = 100;
+
+    private var mApp          as HomeAssistantApp;
+    private var mMenu         as HomeAssistantView?;
+    private var mConnectTimer as Timer.Timer?;
 
     //! Class Constructor
     //!
@@ -75,16 +80,35 @@ class HomeAssistantMenuLoader {
         } else {
             var isCached = fetchMenuConfig();
             var ret      = null;
-            mApp.fetchApiStatus();
             if (isCached) {
+                // Display the menu first, as connecting would delay it.
+                mConnectTimer = new Timer.Timer();
+                mConnectTimer.start(method(:connect), scConnectDelayMs, false);
                 ret = [mMenu, new HomeAssistantViewDelegate(true)];
             } else {
+                connect();
                 ret = [new WatchUi.View(), new WatchUi.BehaviorDelegate()];
             }
-            // Separated from Settings.update() in order to call after fetchMenuConfig() and not call it on changed settings.
-            Settings.webhook();
             return ret;
         }
+    }
+
+    //! Start everything that is not required to display the menu.
+    //
+    function connect() as Void {
+        mConnectTimer = null;
+        startUpdates();
+        mApp.fetchApiStatus();
+        // Separated from Settings.update() in order to call after fetchMenuConfig() and not call it on changed settings.
+        Settings.webhook();
+    }
+
+    //! Start to update the menu, if there is one yet.
+    //
+    private function startUpdates() as Void {
+        if (!Settings.getWebhookId().equals("") && !Settings.getClearWebhookId()) {
+            mApp.startUpdates();
+        } // If not, this will be done via a chain in Settings.webhook() and mWebhookManager.requestWebhookId() that registers the sensors.
     }
 
     //! Callback function after completing the GET request to fetch the configuration menu.
@@ -172,6 +196,7 @@ class HomeAssistantMenuLoader {
                     } else {
                         mMenu = mApp.buildMenu(data);
                         WatchUi.switchToView(mMenu, new HomeAssistantViewDelegate(false), WatchUi.SLIDE_IMMEDIATE);
+                        startUpdates();
                     }
                 }
                 break;

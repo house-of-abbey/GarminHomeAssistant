@@ -60,6 +60,14 @@ class HomeAssistantMenuUpdater {
     private var mStates         as Lang.Dictionary? = null;  // The latest rendered templates, to be kept
     private var mNotifiedNoBle  as Lang.Boolean     = false;
     private var mIsCacheChecked as Lang.Boolean     = false;
+    //! True when an makeWebRequest() has been sent but the response not yet received.
+    //! Issue #401 suggests we ned to prevent multiple simultaneous requests, which can happen if the
+    //! user taps the menu repeatedly.
+    private var mUpdateInFlight as Lang.Boolean     = false;
+    //! Register that we need to refresh the menu items after the current update has completed. This is
+    //! set when an action has completed since the last update request was sent, so the states may be
+    //! out of date.
+    private var mRefreshWanted  as Lang.Boolean     = false;
 
     //! Class Constructor
     //!
@@ -168,52 +176,52 @@ class HomeAssistantMenuUpdater {
         responseCode as Lang.Number,
         data         as Null or Lang.Dictionary
     ) as Void {
-        // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: " + responseCode);
-        // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Data: " + data);
+        // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() Response Code: " + responseCode);
+        // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() Response Data: " + data);
 
         switch (responseCode) {
             case Communications.BLE_HOST_TIMEOUT:
             case Communications.BLE_CONNECTION_UNAVAILABLE:
-                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: BLE_HOST_TIMEOUT or BLE_CONNECTION_UNAVAILABLE, Bluetooth connection severed.");
+                // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() Response Code: BLE_HOST_TIMEOUT or BLE_CONNECTION_UNAVAILABLE, Bluetooth connection severed.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoPhone) as Lang.String);
                 break;
 
             case Communications.BLE_QUEUE_FULL:
-                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: BLE_QUEUE_FULL, API calls too rapid.");
+                // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() Response Code: BLE_QUEUE_FULL, API calls too rapid.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.ApiFlood) as Lang.String);
                 break;
 
             case Communications.NETWORK_REQUEST_TIMED_OUT:
-                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: NETWORK_REQUEST_TIMED_OUT, check Internet connection.");
+                // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() Response Code: NETWORK_REQUEST_TIMED_OUT, check Internet connection.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoResponse) as Lang.String);
                 break;
 
             case Communications.INVALID_HTTP_BODY_IN_NETWORK_RESPONSE:
-                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: INVALID_HTTP_BODY_IN_NETWORK_RESPONSE, check JSON is returned.");
+                // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() Response Code: INVALID_HTTP_BODY_IN_NETWORK_RESPONSE, check JSON is returned.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoJson) as Lang.String);
                 break;
 
             case Communications.NETWORK_RESPONSE_OUT_OF_MEMORY:
-                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: NETWORK_RESPONSE_OUT_OF_MEMORY, are we going too fast?");
+                // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() Response Code: NETWORK_RESPONSE_OUT_OF_MEMORY, are we going too fast?");
                 disableMenuCheck();
                 var myTimer = new Timer.Timer();
                 myTimer.start(method(:updateMenuItems), Globals.scApiBackoffMs, false);
                 break;
 
             case Communications.SECURE_CONNECTION_REQUIRED:
-                // System.println("HomeAssistantApp onReturnFetchMenuConfig() Response Code: SECURE_CONNECTION_REQUIRED, check API URL setting.");
+                // System.println("HomeAssistantMenuUpdater onReturnFetchMenuConfig() Response Code: SECURE_CONNECTION_REQUIRED, check API URL setting.");
                 if (mApp.getIsApp()) {
                     ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoHTTPS) as Lang.String);
                 }
                 break;
 
             case 404:
-                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: 404, page not found. Check API URL setting.");
+                // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() Response Code: 404, page not found. Check API URL setting.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.ApiUrlNotFound) as Lang.String);
                 break;
 
             case 400:
-                // System.println("HomeAssistantApp onReturnCheckMenuConfig() Response Code: 400, bad request. Template error.");
+                // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() Response Code: 400, bad request. Template error.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.TemplateError) as Lang.String);
                 break;
 
@@ -224,7 +232,7 @@ class HomeAssistantMenuUpdater {
                     var cached = Storage.getValue(HomeAssistantApp.scStorageKeyMenuSum) as Lang.Number?;
                     var sum    = checksum(data);
                     if (cached == null || cached != sum) {
-                        // System.println("HomeAssistantApp onReturnCheckMenuConfig() New menu found.");
+                        // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig() New menu found.");
                         if (System.getSystemStats().freeMemory > scStoreMemory * storageSize(data)) {
                             Storage.setValue(HomeAssistantApp.scStorageKeyMenu, data as Lang.Dictionary);
                             Storage.setValue(HomeAssistantApp.scStorageKeyMenuSum, sum);
@@ -266,7 +274,7 @@ class HomeAssistantMenuUpdater {
                 break;
 
             default:
-                // System.println("HomeAssistantApp onReturnCheckMenuConfig(): Unhandled HTTP response code = " + responseCode);
+                // System.println("HomeAssistantMenuUpdater onReturnCheckMenuConfig(): Unhandled HTTP response code = " + responseCode);
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.UnhandledHttpErr) as Lang.String + responseCode);
         }
     }
@@ -280,46 +288,56 @@ class HomeAssistantMenuUpdater {
         responseCode as Lang.Number,
         data         as Null or Lang.Dictionary
     ) as Void {
-        // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: " + responseCode);
-        // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Data: " + data);
+        // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() Response Code: " + responseCode);
+        // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() Response Data: " + data);
 
+        mUpdateInFlight = false;
+        if (mRefreshWanted) {
+            mRefreshWanted = false;
+            if (responseCode == 200) {
+                // An action has completed since this request was sent, so its state may be out of date.
+                // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() mRefreshWanted");
+                updateMenuItems();
+                return;
+            }
+        }
         var status = WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String;
         switch (responseCode) {
             case Communications.BLE_HOST_TIMEOUT:
             case Communications.BLE_CONNECTION_UNAVAILABLE:
-                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: BLE_HOST_TIMEOUT or BLE_CONNECTION_UNAVAILABLE, Bluetooth connection severed.");
+                // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() Response Code: BLE_HOST_TIMEOUT or BLE_CONNECTION_UNAVAILABLE, Bluetooth connection severed.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoPhone) as Lang.String);
                 break;
 
             case Communications.BLE_QUEUE_FULL:
-                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: BLE_QUEUE_FULL, API calls too rapid.");
+                // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() Response Code: BLE_QUEUE_FULL, API calls too rapid.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.ApiFlood) as Lang.String);
                 break;
 
             case Communications.NETWORK_REQUEST_TIMED_OUT:
-                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: NETWORK_REQUEST_TIMED_OUT, check Internet connection.");
+                // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() Response Code: NETWORK_REQUEST_TIMED_OUT, check Internet connection.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoResponse) as Lang.String);
                 break;
 
             case Communications.INVALID_HTTP_BODY_IN_NETWORK_RESPONSE:
-                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: INVALID_HTTP_BODY_IN_NETWORK_RESPONSE, check JSON is returned.");
+                // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() Response Code: INVALID_HTTP_BODY_IN_NETWORK_RESPONSE, check JSON is returned.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoJson) as Lang.String);
                 break;
 
             case Communications.NETWORK_RESPONSE_OUT_OF_MEMORY:
-                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: NETWORK_RESPONSE_OUT_OF_MEMORY, are we going too fast?");
+                // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() Response Code: NETWORK_RESPONSE_OUT_OF_MEMORY, are we going too fast?");
                 var myTimer = new Timer.Timer();
                 myTimer.start(method(:updateMenuItems), Globals.scApiBackoffMs, false);
                 // A local memory failure provides no new API-status observation.
                 return;
 
             case 404:
-                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: 404, page not found. Check API URL setting.");
+                // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() Response Code: 404, page not found. Check API URL setting.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.ApiUrlNotFound) as Lang.String);
                 break;
 
             case 400:
-                // System.println("HomeAssistantApp onReturnUpdateMenuItems() Response Code: 400, bad request. Template error.");
+                // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems() Response Code: 400, bad request. Template error.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.TemplateError) as Lang.String);
                 break;
 
@@ -361,7 +379,7 @@ class HomeAssistantMenuUpdater {
                 break;
 
             default:
-                // System.println("HomeAssistantApp onReturnUpdateMenuItems(): Unhandled HTTP response code = " + responseCode);
+                // System.println("HomeAssistantMenuUpdater onReturnUpdateMenuItems(): Unhandled HTTP response code = " + responseCode);
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.UnhandledHttpErr) as Lang.String + responseCode);
         }
         mApp.setApiStatus(status);
@@ -658,6 +676,7 @@ class HomeAssistantMenuUpdater {
     //
     function updateMenuItems() as Void {
         if (mUpdating) {
+            // System.println("HomeAssistantMenuUpdater updateMenuItems()");
             var phoneConnected      = System.getDeviceSettings().phoneConnected;
             var connectionAvailable = System.getDeviceSettings().connectionAvailable;
             // In Wi-Fi/LTE execution mode, we should not show an error page but use a toast instead.
@@ -690,33 +709,37 @@ class HomeAssistantMenuUpdater {
             }
 
             if (! phoneConnected) {
-                // System.println("HomeAssistantApp updateMenuItems(): No Phone connection, skipping API call.");
+                // System.println("HomeAssistantMenuUpdater updateMenuItems(): No Phone connection, skipping API call.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoPhone) as Lang.String);
                 mApp.setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
             } else if (! connectionAvailable) {
-                // System.println("HomeAssistantApp updateMenuItems(): No Internet connection, skipping API call.");
+                // System.println("HomeAssistantMenuUpdater updateMenuItems(): No Internet connection, skipping API call.");
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoInternet) as Lang.String);
                 mApp.setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
             } else {
                 mNotifiedNoBle = false;
                 compileTemplates();
                 // https://developers.home-assistant.io/docs/api/native-app-integration/sending-data/#render-templates
-                // System.println("HomeAssistantApp updateMenuItems() URL=" + url + ", Template='" + mTemplate + "'");
-                Communications.makeWebRequest(
-                    Settings.getApiUrl() + "/webhook/" + Settings.getWebhookId(),
-                    {
-                        "type" => "render_template",
-                        "data" => mTemplates
-                    },
-                    {
-                        :method       => Communications.HTTP_REQUEST_METHOD_POST,
-                        :headers      => Settings.augmentHttpHeaders({
-                            "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
-                        }),
-                        :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
-                    },
-                    method(:onReturnUpdateMenuItems)
-                );
+                // System.println("HomeAssistantMenuUpdater updateMenuItems() URL=" + url + ", Template='" + mTemplate + "'");
+                // System.println("HomeAssistantMenuUpdater updateMenuItems() mUpdateInFlight=" + mUpdateInFlight);
+                if (!mUpdateInFlight) {
+                    mUpdateInFlight = true;
+                    Communications.makeWebRequest(
+                        Settings.getApiUrl() + "/webhook/" + Settings.getWebhookId(),
+                        {
+                            "type" => "render_template",
+                            "data" => mTemplates
+                        },
+                        {
+                            :method       => Communications.HTTP_REQUEST_METHOD_POST,
+                            :headers      => Settings.augmentHttpHeaders({
+                                "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON
+                            }),
+                            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON
+                        },
+                        method(:onReturnUpdateMenuItems)
+                    );
+                }
             }
         }
     }
@@ -732,7 +755,11 @@ class HomeAssistantMenuUpdater {
         // Don't mess with updates unless we are using a timer.
         if (Settings.getPollDelay() > 0) {
             mUpdateTimer.stop();
-            // For immediate updates
+            // For immediate updates:
+            // - Record the need for a new update if one is already in flight,
+            // - Otherwise just do the update.
+            mRefreshWanted = mUpdateInFlight;
+            // System.println("HomeAssistantMenuUpdater forceStatusUpdates() mRefreshWanted=" + mRefreshWanted);
             updateMenuItems();
         }
     }
