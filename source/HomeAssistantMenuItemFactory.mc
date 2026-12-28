@@ -22,12 +22,13 @@ using Toybox.WatchUi;
 class HomeAssistantMenuItemFactory {
 
     private var mMenuItemOptions      as Lang.Dictionary;
-    private var mTapTypeIcon          as WatchUi.Bitmap;
-    private var mGroupTypeIcon        as WatchUi.Bitmap;
-    private var mInfoTypeIcon         as WatchUi.Bitmap;
-    private var mNumericTypeIcon      as WatchUi.Bitmap;
-    private var mSelectTypeIcon       as WatchUi.Bitmap;
-    private var mLightTypeIcon        as WatchUi.Bitmap?; // Created on first use, see light()
+    // The icons are created on first use, as each one delays the first menu.
+    private var mTapTypeIcon          as WatchUi.Bitmap?;
+    private var mGroupTypeIcon        as WatchUi.Bitmap?;
+    private var mInfoTypeIcon         as WatchUi.Bitmap?;
+    private var mNumericTypeIcon      as WatchUi.Bitmap?;
+    private var mSelectTypeIcon       as WatchUi.Bitmap?;
+    private var mLightTypeIcon        as WatchUi.Bitmap?;
     private var mHomeAssistantService as HomeAssistantService;
 
     private static var instance;
@@ -36,36 +37,6 @@ class HomeAssistantMenuItemFactory {
     //
     private function initialize() {
         mMenuItemOptions = { :alignment => Settings.getMenuAlignment() };
-
-        mTapTypeIcon = new WatchUi.Bitmap({
-            :rezId => $.Rez.Drawables.TapTypeIcon,
-            :locX  => WatchUi.LAYOUT_HALIGN_CENTER,
-            :locY  => WatchUi.LAYOUT_VALIGN_CENTER
-        });
-
-        mGroupTypeIcon = new WatchUi.Bitmap({
-            :rezId => $.Rez.Drawables.GroupTypeIcon,
-            :locX  => WatchUi.LAYOUT_HALIGN_CENTER,
-            :locY  => WatchUi.LAYOUT_VALIGN_CENTER
-        });
-
-        mInfoTypeIcon = new WatchUi.Bitmap({
-            :rezId => $.Rez.Drawables.InfoTypeIcon,
-            :locX  => WatchUi.LAYOUT_HALIGN_CENTER,
-            :locY  => WatchUi.LAYOUT_VALIGN_CENTER
-        });
-
-        mNumericTypeIcon = new WatchUi.Bitmap({
-            :rezId => $.Rez.Drawables.NumericTypeIcon,
-            :locX  => WatchUi.LAYOUT_HALIGN_CENTER,
-            :locY  => WatchUi.LAYOUT_VALIGN_CENTER
-        });
-
-        mSelectTypeIcon = new WatchUi.Bitmap({
-            :rezId => $.Rez.Drawables.SelectTypeIcon,
-            :locX  => WatchUi.LAYOUT_HALIGN_CENTER,
-            :locY  => WatchUi.LAYOUT_VALIGN_CENTER
-        });
 
         mHomeAssistantService = new HomeAssistantService();
     }
@@ -77,6 +48,20 @@ class HomeAssistantMenuItemFactory {
             instance = new HomeAssistantMenuItemFactory();
         }
         return instance;
+    }
+
+    //! Create the icon for a type of menu item.
+    //!
+    //! @param rezId The icon's resource.
+    //!
+    //! @return The icon.
+    //
+    private function createIcon(rezId as Lang.ResourceId) as WatchUi.Bitmap {
+        return new WatchUi.Bitmap({
+            :rezId => rezId,
+            :locX  => WatchUi.LAYOUT_HALIGN_CENTER,
+            :locY  => WatchUi.LAYOUT_VALIGN_CENTER
+        });
     }
 
     //! Toggle menu item.
@@ -142,6 +127,9 @@ class HomeAssistantMenuItemFactory {
             options[keys[i]] = mMenuItemOptions.get(keys[i]);
         }
         if (action != null) {
+            if (mTapTypeIcon == null) {
+                mTapTypeIcon = createIcon($.Rez.Drawables.TapTypeIcon);
+            }
             options.put(:icon, mTapTypeIcon);
             return new HomeAssistantTapMenuItem(
                 label,
@@ -152,6 +140,9 @@ class HomeAssistantMenuItemFactory {
                 mHomeAssistantService
             );
         } else {
+            if (mInfoTypeIcon == null) {
+                mInfoTypeIcon = createIcon($.Rez.Drawables.InfoTypeIcon);
+            }
             options[:icon] = mInfoTypeIcon;
             return new HomeAssistantTapMenuItem(
                 label,
@@ -193,6 +184,9 @@ class HomeAssistantMenuItemFactory {
         for (var i = 0; i < keys.size(); i++) {
             options[keys[i]] = mMenuItemOptions.get(keys[i]);
         }
+        if (mNumericTypeIcon == null) {
+            mNumericTypeIcon = createIcon($.Rez.Drawables.NumericTypeIcon);
+        }
         options[:icon] = mNumericTypeIcon;
         return new HomeAssistantNumericMenuItem(
             label,
@@ -213,6 +207,9 @@ class HomeAssistantMenuItemFactory {
         definition as Lang.Dictionary,
         template   as Lang.String?
     ) as WatchUi.MenuItem {
+        if (mGroupTypeIcon == null) {
+            mGroupTypeIcon = createIcon($.Rez.Drawables.GroupTypeIcon);
+        }
         return new HomeAssistantGroupMenuItem(
             definition,
             template,
@@ -290,6 +287,9 @@ class HomeAssistantMenuItemFactory {
         for (var i = 0; i < keys.size(); i++) {
             options[keys[i]] = mMenuItemOptions.get(keys[i]);
         }
+        if (mSelectTypeIcon == null) {
+            mSelectTypeIcon = createIcon($.Rez.Drawables.SelectTypeIcon);
+        }
         options[:icon] = mSelectTypeIcon;
         return new HomeAssistantSelectMenuItem(
             definition.get("name") as Lang.String,
@@ -344,11 +344,7 @@ class HomeAssistantMenuItemFactory {
             }
         }
         if (mLightTypeIcon == null) {
-            mLightTypeIcon = new WatchUi.Bitmap({
-                :rezId => $.Rez.Drawables.LightTypeIcon,
-                :locX  => WatchUi.LAYOUT_HALIGN_CENTER,
-                :locY  => WatchUi.LAYOUT_VALIGN_CENTER
-            });
+            mLightTypeIcon = createIcon($.Rez.Drawables.LightTypeIcon);
         }
         var options = {};
         var keys = mMenuItemOptions.keys();
