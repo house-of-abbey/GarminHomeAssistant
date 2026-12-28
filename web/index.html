@@ -408,19 +408,11 @@
           This editor makes use of the same credentials as the watch app (these
           can be pasted in the top bar of this page). However in order for this
           editor to work, you will need to amend the CORS settings of your
-          HomeAssistant instance. Add this to your configuration.yaml file:
+          HomeAssistant instance. Add <code>https://house-of-abbey.github.io</code> as a CORS allowed origin in <a href="https://my.home-assistant.io/redirect/network">Settings > System > Network</a>.
         </p>
 
-        <code>
-          <pre id="cors-settings" data-lang="yaml">
-http:
-  cors_allowed_origins:
-    - https://house-of-abbey.github.io</pre
-          >
-        </code>
-
         <p>
-          Once you have added this to your configuration.yaml file, you will
+          Once you have added this, you will
           need to restart HomeAssistant. After HomeAssistant is restarted,
           reload this page.
         </p>
