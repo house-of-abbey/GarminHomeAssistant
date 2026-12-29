@@ -709,10 +709,6 @@ require(['vs/editor/editor.main'], async () => {
     ).then((r) => r.json())
   );
 
-  monaco.editor.colorizeElement(document.querySelector('#cors-settings'), {
-    theme: 'mocha',
-  });
-
   monaco.languages.registerCompletionItemProvider('json', {
     triggerCharacters: ['.'],
     provideCompletionItems: function (model, position) {
