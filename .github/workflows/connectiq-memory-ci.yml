@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '**/*.mc'
+      - '.github/workflows/connectiq-memory-ci.yml'
+      - '.github/workflows/connectiq-memory-release.yml'
   workflow_dispatch:
 
 permissions:
@@ -37,7 +39,7 @@ jobs:
           settings: HOMEASSISTANT.SET
           typecheck: '0'
           mode: app
-          timeout: '300'
+          timeout: '90'
           log-pattern: 'HomeAssistantApp onReturnFetchMenuConfig\(\) Memory: total=[0-9]+, used=[0-9]+, free=[0-9]+'
 
       - name: Extract app memory usage
@@ -81,6 +83,14 @@ jobs:
           name: ciq-memory-${{ matrix.device }}
           path: ${{ runner.temp }}/report-${{ matrix.device }}/result-${{ matrix.device }}.json
           if-no-files-found: warn
+
+      - name: Upload Connect IQ tester log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ciq-tester-log-${{ matrix.device }}
+          path: connectiq-tester.log
+          if-no-files-found: ignore
 
       - name: Fail PR check if simulation failed
         if: steps.ciq_test.outputs.status != 'success'
