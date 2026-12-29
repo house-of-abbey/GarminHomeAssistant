@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '**/*.mc'
+      - '.github/workflows/connectiq-memory-ci.yml'
+      - '.github/workflows/connectiq-memory-release.yml'
   workflow_dispatch:
 
 permissions:
