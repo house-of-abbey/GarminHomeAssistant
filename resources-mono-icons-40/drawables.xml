@@ -1,0 +1,66 @@
+<!--
+
+   Distributed under MIT Licence
+     See https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/LICENSE
+
+
+   GarminHomeAssistant is a Garmin IQ application written in Monkey C and routinely
+   tested on a Venu 2 device. The source code is provided at:
+              https://github.com/house-of-abbey/GarminHomeAssistant
+
+   J D Abbey & P A Abbey, 28 December 2022
+
+  References:
+   * https://fonts.google.com/icons
+
+-->
+
+<!-- Black and white icons, so there is no dithering and no transparency. They are drawn by hand,
+     "iconResize.py" neither creates nor deletes this directory. -->
+<drawables>
+    <!-- Shown by the "ErrorView" above its message, not in the round sub-window. -->
+    <bitmap id="ErrorIcon" filename="error.svg"/>
+    <!-- Shown in the round sub-window for the selected menu item. -->
+    <bitmap id="GroupTypeIcon" filename="group_type.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
+    <bitmap id="TapTypeIcon" filename="tap_type.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
+    <bitmap id="InfoTypeIcon" filename="info_type.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
+    <bitmap id="NumericTypeIcon" filename="numeric_type.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
+    <bitmap id="SelectTypeIcon" filename="select_type.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
+    <bitmap id="LightTypeIcon" filename="light_type.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
+    <bitmap id="ToggleTypeIcon" filename="toggle_type.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
+</drawables>
