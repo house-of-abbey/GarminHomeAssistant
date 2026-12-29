@@ -71,6 +71,16 @@ class ErrorView extends ScalableView {
     //
     function onLayout(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
+        var y = pixelsForScreen(20.0);
+
+        // Some of the monochrome devices have a round sub-window, which covers the top right corner of the display. So
+        // the text starts below it, with a margin for the ring around the sub-window.
+        if (WatchUi has :getSubscreen) {
+            var subscreen = WatchUi.getSubscreen();
+            if (subscreen != null) {
+                y = subscreen.y + subscreen.height + pixelsForScreen(3.0);
+            }
+        }
 
         mTextArea = new WatchUi.TextArea({
             :text          => mText,
@@ -78,7 +88,7 @@ class ErrorView extends ScalableView {
             :font          => Graphics.FONT_XTINY,
             :justification => Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER,
             :locX          => 0,
-            :locY          => pixelsForScreen(20.0),
+            :locY          => y,
             :width         => w,
             :height        => pixelsForScreen(60.0)
         });
