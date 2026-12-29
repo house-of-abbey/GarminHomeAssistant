@@ -250,7 +250,8 @@ class HomeAssistantView extends WatchUi.Menu2 {
         WatchUi.Menu2.addItem((plain instanceof WatchUi.MenuItem) ? plain : item);
     }
 
-    //! Return a list of items that need to be updated within this menu structure.
+    //! Return a list of items that need to be updated within this menu, but not those of its submenus, see
+    //! `getGroups()`.
     //!
     //! NB. Lang.Array.addAll() fails structural type checking without including "Null" in the return type
     //!
@@ -268,7 +269,6 @@ class HomeAssistantView extends WatchUi.Menu2 {
                 if (gmi.hasTemplate()) {
                     fullList.add(item);
                 }
-                fullList.addAll(item.getMenuView().getItemsToUpdate());
             } else if (item instanceof HomeAssistantNumericMenuItem) {
                 // Numeric items can have an optional template to evaluate, but they must always be included in order
                 // to initialise the numeric picker's value.
@@ -289,6 +289,22 @@ class HomeAssistantView extends WatchUi.Menu2 {
         }
 
         return fullList;
+    }
+
+    //! Return a list of the groups within this menu, i.e. the items with a submenu.
+    //!
+    //! @return An array of group menu items.
+    //
+    function getGroups() as Lang.Array<HomeAssistantGroupMenuItem> {
+        var groups = [] as Lang.Array<HomeAssistantGroupMenuItem>;
+        var lmi    = mItems as Lang.Array<WatchUi.MenuItem>;
+        for (var i = 0; i < lmi.size(); i++) {
+            var item = HomeAssistantMenuItem.getDisplayedItem(lmi[i]);
+            if (item instanceof HomeAssistantGroupMenuItem) {
+                groups.add(item);
+            }
+        }
+        return groups;
     }
 
     //! Called when this View is brought to the foreground. Restore
