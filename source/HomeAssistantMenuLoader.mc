@@ -238,6 +238,10 @@ class HomeAssistantMenuLoader {
                 // System.println("HomeAssistantMenuLoader fetchMenuConfig(): Clearing cached menu on user request.");
                 Storage.deleteValue(HomeAssistantApp.scStorageKeyMenu);
                 Storage.deleteValue(HomeAssistantApp.scStorageKeyGlance);
+                Storage.deleteValue(HomeAssistantApp.scStorageKeyTexts);
+                if (HomeAssistantMenuUpdater has :forgetStates) {
+                    HomeAssistantMenuUpdater.forgetStates();
+                }
                 menu = null;
                 Settings.unsetClearCache();
             }
