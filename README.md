@@ -375,6 +375,8 @@ You may choose to cache your menu definition on your device in order to reduce t
 
 **Summary:** The two cache options are therefore distinct, the **first is a manual** forced refresh (the old way). The menu is refreshed on start up and no restart is required. The **second enables automatic checking** after starting and after presenting a usable menu with no extra delay but then any detected changes require a restart.
 
+A cached menu also starts with the states it had when the application was last open, except on older devices with limited (~98kB) memory. They are replaced as soon as HomeAssistant has returned the present ones. On other devices with little memory, a very large menu may start without them. The background service can [keep these states recent](BackgroundService.md#refreshing-the-glance-and-the-menu), and those of the glance too. This is off by default, and only available when the menu is cached.
+
 Whilst it would be a smoother experience, there are no plans to make the menu definition update dynamically recreate the rendered menu items without a restart because:
 
 1. Re-rendering the menu could change the selected item just as you action it.
@@ -404,9 +406,11 @@ The confirmation timeout is also used for the maximum time between clicks in the
 
 There is a toggle setting for "text alignment" that provides finer adjustment for right-to-left languages. Perhaps this could be made automatic based on device language?
 
+The default is "Left to right", except on the monochrome devices, i.e. the Instinct watches with a monochrome display and the Descent G1. There it is "Right to left", which puts the switch of a `toggle` menu item on the right.
+
 ### Type Icons
 
-The `tap`, `info`, `group`, `numeric` and `select` menu items show an icon in front of their text to indicate their type. On some devices, particularly those with round screens, the icon and the space reserved for it take up a significant part of each row, so long names and [template](examples/Templates.md) results get cut off. Turning off the "Show the type icons" setting shows these menu items without the icon so that their text can use the whole row. `toggle` menu items always show their switch, as it displays the toggle's state. The change takes effect the next time the application starts. Hiding the icons needs about 150 bytes more memory per menu item, which only matters on the devices with the least memory, see [Device Support & Characterisation](Devices.md).
+The `tap`, `info`, `group`, `numeric` and `select` menu items show an icon in front of their text to indicate their type. On some devices, particularly those with round screens, the icon and the space reserved for it take up a significant part of each row, so long names and [template](examples/Templates.md) results get cut off. Turning off the "Show the type icons" setting shows these menu items without the icon so that their text can use the whole row. `toggle` menu items always show their switch, as it displays the toggle's state. The change takes effect the next time the application starts. The setting is on by default, except on the monochrome devices. Those with a round sub-window still show the icon of the selected menu item there. Hiding the icons needs about 150 bytes more memory per menu item. On the monochrome devices it is the other way round, there showing the icons needs about 220 bytes more. This only matters on the devices with the least memory, see [Device Support & Characterisation](Devices.md).
 
 Some watches, such as the Venu 2, centre a menu item without an icon, whatever the "text alignment" setting. If you would rather have these menu items on the left, add spaces to the end of their `name` and `content` in your menu configuration, followed by a zero-width space, `\u200b`. Home Assistant removes spaces from the end of a template's result, but not when the zero-width space follows them, and the watch doesn't show it. The number of spaces depends on the watch and the length of the text, so adjust it until the text lines up. For example, on a Venu 2:
 

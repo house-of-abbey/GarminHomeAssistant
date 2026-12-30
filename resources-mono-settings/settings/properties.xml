@@ -1,0 +1,29 @@
+<!--
+
+   Distributed under MIT Licence
+     See https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/LICENSE
+
+
+   GarminHomeAssistant is a Garmin IQ application written in Monkey C and routinely
+   tested on a Venu 2 device. The source code is provided at:
+              https://github.com/house-of-abbey/GarminHomeAssistant
+
+   P A Abbey & J D Abbey & Someone0nEarth & vincentezw, 31 October 2023
+
+-->
+
+<!-- Different defaults for the monochrome devices. All other properties and the settings
+     themselves are in "resources/settings". -->
+<properties>
+  <!--
+    Right to left, so that the switch of a toggle menu item is on the right. On the left
+    it is close to the text, and some of these devices draw it reversed there.
+  -->
+  <property id="menu_alignment" type="number">0</property>
+
+  <!--
+    These displays are small, so leave the room for the text. The devices with a round
+    sub-window still display the type icon there.
+  -->
+  <property id="show_type_icons" type="boolean">false</property>
+</properties>

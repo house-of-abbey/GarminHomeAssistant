@@ -242,18 +242,19 @@ class HomeAssistantView extends WatchUi.Menu2 {
     private function setMenuIcon() as Void {
     }
 
-    //! Overrides `WatchUi.Menu2.addItem()` so that, while the type icons are hidden, a
-    //! `HomeAssistantMenuItem` is added as the plain menu item displaying it, which is its
-    //! identifier.
+    //! Overrides `WatchUi.Menu2.addItem()` so that a `HomeAssistantMenuItem` is added as the
+    //! menu item displaying it, which is its identifier. It only has one when the type icons
+    //! are not set to the default of the device, see `HomeAssistantBaseMenuItem`.
     //!
     //! @param item The menu item to add.
     //
     function addItem(item as WatchUi.MenuItem) as Void {
-        var plain = item.getId();
-        WatchUi.Menu2.addItem((plain instanceof WatchUi.MenuItem) ? plain : item);
+        var displayed = item.getId();
+        WatchUi.Menu2.addItem((displayed instanceof WatchUi.MenuItem) ? displayed : item);
     }
 
-    //! Return a list of items that need to be updated within this menu structure.
+    //! Return a list of items that need to be updated within this menu, but not those of its submenus, see
+    //! `getGroups()`.
     //!
     //! NB. Lang.Array.addAll() fails structural type checking without including "Null" in the return type
     //!
@@ -271,7 +272,6 @@ class HomeAssistantView extends WatchUi.Menu2 {
                 if (gmi.hasTemplate()) {
                     fullList.add(item);
                 }
-                fullList.addAll(item.getMenuView().getItemsToUpdate());
             } else if (item instanceof HomeAssistantNumericMenuItem) {
                 // Numeric items can have an optional template to evaluate, but they must always be included in order
                 // to initialise the numeric picker's value.
@@ -292,6 +292,22 @@ class HomeAssistantView extends WatchUi.Menu2 {
         }
 
         return fullList;
+    }
+
+    //! Return a list of the groups within this menu, i.e. the items with a submenu.
+    //!
+    //! @return An array of group menu items.
+    //
+    function getGroups() as Lang.Array<HomeAssistantGroupMenuItem> {
+        var groups = [] as Lang.Array<HomeAssistantGroupMenuItem>;
+        var lmi    = mItems as Lang.Array<WatchUi.MenuItem>;
+        for (var i = 0; i < lmi.size(); i++) {
+            var item = HomeAssistantMenuItem.getDisplayedItem(lmi[i]);
+            if (item instanceof HomeAssistantGroupMenuItem) {
+                groups.add(item);
+            }
+        }
+        return groups;
     }
 
     //! Called when this View is brought to the foreground. Restore

@@ -22,6 +22,7 @@ using Toybox.Graphics;
 using Toybox.Lang;
 using Toybox.StringUtil;
 using Toybox.System;
+using Toybox.Time;
 using Toybox.Timer;
 using Toybox.WatchUi;
 
@@ -35,6 +36,15 @@ class HomeAssistantMenuUpdater {
     //! `Storage.setValue()` fails with an uncatchable "Out Of Memory Error" when the free memory is less
     //! than about 3.2 times the size of the value (measured in the simulator), so leave a margin.
     private static const scStoreMemory = 4;
+    //! The most characters of templates for the background service to render at a time.
+    (:keptStates)
+    private static const scPartLength       as Lang.Number = 600;
+    //! The memory used for each template in addition to its characters, as an approximate number of them.
+    (:keptStates)
+    private static const scTemplateOverhead as Lang.Number = 40;
+    //! Only hold on to the states when more memory than this is free, as the next ones are fetched meanwhile.
+    (:keptStates)
+    private static const scHoldMemory       as Lang.Number = 12288;
 
     private var mApp            as HomeAssistantApp;
     private var mMenu           as HomeAssistantView;
@@ -44,6 +54,12 @@ class HomeAssistantMenuUpdater {
     private var mItemsToUpdate  as Lang.Array<HomeAssistantToggleMenuItem or HomeAssistantTapMenuItem or HomeAssistantGroupMenuItem or HomeAssistantNumericMenuItem or HomeAssistantSelectMenuItem or HomeAssistantLightMenuItem>?;
     private var mUpdating       as Lang.Boolean     = false; // Don't start a second chain of updates
     private var mTemplates      as Lang.Dictionary? = null;  // Cache of compiled templates
+    private var mTemplatesHash  as Lang.Number      = 0;     // Identifies the templates that states are kept for
+    private var mTopHash        as Lang.Number      = 0;     // The same for only those of the top level menu
+    private var mIsCompiled     as Lang.Boolean     = false; // Including the submenus
+    private var mKept           as Lang.Array?      = null;  // The kept states, until all are displayed
+    (:keptStates)
+    private var mStates         as Lang.Dictionary? = null;  // The latest rendered templates, to be kept
     private var mNotifiedNoBle  as Lang.Boolean     = false;
     private var mIsCacheChecked as Lang.Boolean     = false;
     //! True when an makeWebRequest() has been sent but the response not yet received.
@@ -335,42 +351,9 @@ class HomeAssistantMenuUpdater {
                     ErrorView.show(WatchUi.loadResource($.Rez.Strings.NoJson) as Lang.String);
                 } else {
                     if (mItemsToUpdate != null) {
-                        for (var i = 0; i < mItemsToUpdate.size(); i++) {
-                            var item  = mItemsToUpdate[i];
-                            var state = data[i.toString()];
-                            if (item.getTemplate() != null) {
-                                item.updateState(state);
-                            }
-                            if (item instanceof HomeAssistantToggleMenuItem) {
-                                (item as HomeAssistantToggleMenuItem).updateToggleState(data[i.toString() + "t"]);
-                            }
-                            if (item instanceof HomeAssistantNumericMenuItem) {
-                               var s = data[i.toString() + "n"];
-                               if ((s instanceof Lang.Number) or (s instanceof Lang.Float)) {
-                                   (item as HomeAssistantNumericMenuItem).setValue(s);
-                               }
-                            }
-                            if (($ has :HomeAssistantSelectMenuItem) && (item instanceof HomeAssistantSelectMenuItem)) {
-                                var si = item as HomeAssistantSelectMenuItem;
-                                if ((si has :setSelectedValue) && (si has :updateOptions) && (si has :hasManualOptions)) {
-                                    var sv = data[i.toString() + "s"];
-                                    if (sv instanceof Lang.String) {
-                                        si.setSelectedValue(sv);
-                                    }
-                                    if (!si.hasManualOptions()) {
-                                        var so = data[i.toString() + "o"];
-                                        if (so instanceof Lang.String) {
-                                            si.updateOptions(so as Lang.String);
-                                        }
-                                    }
-                                }
-                            }
-                            if (($ has :HomeAssistantLightMenuItem) && (item instanceof HomeAssistantLightMenuItem)) {
-                                var li = item as HomeAssistantLightMenuItem;
-                                if (li has :updateLight) {
-                                    li.updateLight(data[i.toString() + "l"]);
-                                }
-                            }
+                        displayStates(data, 0);
+                        if (self has :setStates) {
+                            setStates(data);
                         }
                         if (Settings.getMenuCheck() && Settings.getCacheConfig() && !mIsCacheChecked) {
                             // We are caching the menu configuration, so let's fetch it and check if its been updated.
@@ -402,6 +385,294 @@ class HomeAssistantMenuUpdater {
                 ErrorView.show(WatchUi.loadResource($.Rez.Strings.UnhandledHttpErr) as Lang.String + responseCode);
         }
         mApp.setApiStatus(status);
+    }
+
+    //! Collect the menu items of the top level menu to update, and the templates to be rendered for them, on
+    //! the first call only. They come before those of the submenus so that they can be used without them.
+    //
+    private function compileTopTemplates() as Void {
+        if (mItemsToUpdate == null or mTemplates == null) {
+            mItemsToUpdate = [];
+            mTemplates     = {};
+            addItems(mMenu);
+            mTopHash       = mTemplatesHash;
+        }
+    }
+
+    //! Collect all of the menu items to update and the templates to be rendered for them, on the first call
+    //! only. This creates the submenus.
+    //
+    private function compileTemplates() as Void {
+        compileTopTemplates();
+        if (!mIsCompiled) {
+            mIsCompiled = true;
+            var first   = mItemsToUpdate.size();
+            addGroups(mMenu);
+            if ((self has :isKept) && isKept(mKept, true)) {
+                displayStates(mKept[3] as Lang.Dictionary, first);
+            }
+            mKept = null;
+        }
+    }
+
+    //! Add the menu items of all submenus, see `compileTemplates()`.
+    //!
+    //! @param menu The menu with the groups, this function is recursive.
+    //
+    private function addGroups(menu as HomeAssistantView) as Void {
+        var groups = menu.getGroups();
+        for (var i = 0; i < groups.size(); i++) {
+            var submenu = groups[i].getMenuView();
+            addItems(submenu);
+            addGroups(submenu);
+        }
+    }
+
+    //! Add the menu items of one menu, see `compileTemplates()`.
+    //!
+    //! @param menu The menu.
+    //
+    private function addItems(menu as HomeAssistantView) as Void {
+        var first = mItemsToUpdate.size();
+        mItemsToUpdate.addAll(menu.getItemsToUpdate());
+        for (var i = first; i < mItemsToUpdate.size(); i++) {
+            var item     = mItemsToUpdate[i];
+            var template = item.getTemplate();
+            if (template != null) {
+                addTemplate(i.toString(), template);
+            }
+            if (item instanceof HomeAssistantToggleMenuItem) {
+                addTemplate(i.toString() + "t", (item as HomeAssistantToggleMenuItem).getToggleTemplate());
+            }
+            if (item instanceof HomeAssistantNumericMenuItem) {
+                addTemplate(i.toString() + "n", (item as HomeAssistantNumericMenuItem).getNumericTemplate());
+            }
+            if (($ has :HomeAssistantSelectMenuItem) && (item instanceof HomeAssistantSelectMenuItem)) {
+                var si = item as HomeAssistantSelectMenuItem;
+                if ((si has :getSelectTemplate) && (si has :getOptionsTemplate)) {
+                    var selTpl = si.getSelectTemplate();
+                    if (selTpl != null) {
+                        addTemplate(i.toString() + "s", selTpl);
+                    }
+                    var optTpl = si.getOptionsTemplate();
+                    if (optTpl != null) {
+                        addTemplate(i.toString() + "o", optTpl);
+                    }
+                }
+            }
+            if (($ has :HomeAssistantLightMenuItem) && (item instanceof HomeAssistantLightMenuItem)) {
+                var li = item as HomeAssistantLightMenuItem;
+                if (li has :getLightTemplate) {
+                    addTemplate(i.toString() + "l", li.getLightTemplate());
+                }
+            }
+        }
+    }
+
+    //! Add a template to be rendered.
+    //!
+    //! @param key      The key to return the rendered template with.
+    //! @param template The template.
+    //
+    private function addTemplate(key as Lang.String, template as Lang.String?) as Void {
+        mTemplates[key] = { "template" => template };
+        mTemplatesHash  = 31 * mTemplatesHash + (key + template).hashCode();
+    }
+
+    //! Display the rendered templates in the menu items.
+    //!
+    //! @param data  The rendered templates, with the same keys as `mTemplates`.
+    //! @param first The index of the first menu item to display the state of.
+    //
+    private function displayStates(data as Lang.Dictionary, first as Lang.Number) as Void {
+        for (var i = first; i < mItemsToUpdate.size(); i++) {
+            var item  = mItemsToUpdate[i];
+            if (item.getTemplate() != null && data.hasKey(i.toString())) {
+                item.updateState(data[i.toString()]);
+            }
+            if (item instanceof HomeAssistantToggleMenuItem && data.hasKey(i.toString() + "t")) {
+                (item as HomeAssistantToggleMenuItem).updateToggleState(data[i.toString() + "t"]);
+            }
+            if (item instanceof HomeAssistantNumericMenuItem) {
+               var s = data[i.toString() + "n"];
+               if ((s instanceof Lang.Number) or (s instanceof Lang.Float)) {
+                   (item as HomeAssistantNumericMenuItem).setValue(s);
+               }
+            }
+            if (($ has :HomeAssistantSelectMenuItem) && (item instanceof HomeAssistantSelectMenuItem)) {
+                var si = item as HomeAssistantSelectMenuItem;
+                if ((si has :setSelectedValue) && (si has :updateOptions) && (si has :hasManualOptions)) {
+                    var sv = data[i.toString() + "s"];
+                    if (sv instanceof Lang.String) {
+                        si.setSelectedValue(sv);
+                    }
+                    if (!si.hasManualOptions()) {
+                        var so = data[i.toString() + "o"];
+                        if (so instanceof Lang.String) {
+                            si.updateOptions(so as Lang.String);
+                        }
+                    }
+                }
+            }
+            if (($ has :HomeAssistantLightMenuItem) && (item instanceof HomeAssistantLightMenuItem)) {
+                var li = item as HomeAssistantLightMenuItem;
+                if ((li has :updateLight) && data.hasKey(i.toString() + "l")) {
+                    li.updateLight(data[i.toString() + "l"]);
+                }
+            }
+        }
+    }
+
+    //! Start with the states from when the application was last open, or newer ones from the background service, as it
+    //! takes a moment to fetch the present ones. Only do so when they are about to be replaced, as the user cannot tell
+    //! they are old. This is for the top level menu, `compileTemplates()` does the submenus.
+    //
+    (:keptStates)
+    function restoreStates() as Void {
+        var settings = System.getDeviceSettings();
+        if (settings.phoneConnected && settings.connectionAvailable) {
+            mKept = Storage.getValue(HomeAssistantApp.scStorageKeyStates) as Lang.Array?;
+            if (mKept != null) {
+                compileTopTemplates();
+                if (isKept(mKept, false)) {
+                    addRefreshedStates(mKept[3] as Lang.Dictionary, mKept[2] as Lang.Number);
+                    displayStates(mKept[3] as Lang.Dictionary, 0);
+                }
+            }
+        }
+    }
+
+    //! Replace states by those the background service has fetched later, which are stored in parts.
+    //!
+    //! @param states The states to amend.
+    //! @param time   When these were stored, in seconds.
+    //
+    (:keptStates)
+    private function addRefreshedStates(states as Lang.Dictionary, time as Lang.Number) as Void {
+        var i    = 0;
+        var part = Storage.getValue(HomeAssistantApp.scStorageKeyStates + i) as Lang.Array?;
+        while (part != null) {
+            if ((part[0] as Lang.Number) >= time) {
+                var refreshed = part[1] as Lang.Dictionary;
+                var keys      = refreshed.keys();
+                for (var j = 0; j < keys.size(); j++) {
+                    states[keys[j]] = refreshed[keys[j]];
+                }
+            }
+            i++;
+            part = Storage.getValue(HomeAssistantApp.scStorageKeyStates + i) as Lang.Array?;
+        }
+    }
+
+    //! Are the stored states for the same templates as those of the menu? If not, they are of no use as they are by
+    //! position in the menu.
+    //! NB. Not private, as `has` does not find a private function.
+    //!
+    //! @param kept  What is stored by `keepStates()`.
+    //! @param isAll Compare all templates, or else only those of the top level menu.
+    //
+    (:keptStates)
+    function isKept(kept as Lang.Array?, isAll as Lang.Boolean) as Lang.Boolean {
+        return kept != null && (isAll ? mTemplatesHash.equals(kept[1]) : mTopHash.equals(kept[0]));
+    }
+
+    //! Remember the latest states for `keepStates()`.
+    //! NB. Not private, as `has` does not find a private function.
+    //!
+    //! @param states The rendered templates, or null if the previous ones must not be used any more.
+    //
+    (:keptStates)
+    function setStates(states as Lang.Dictionary?) as Void {
+        if (states == null) {
+            // The time also invalidates what the background service has stored.
+            Storage.setValue(HomeAssistantApp.scStorageKeyStates, [mTopHash, mTemplatesHash, Time.now().value(), {}] as Lang.Array);
+            mStates = null;
+        } else {
+            mStates = (System.getSystemStats().freeMemory > scHoldMemory) ? states : null;
+        }
+    }
+
+    //! Keep the latest states for `restoreStates()`, and the templates for the background service. This is for when the
+    //! application exits, as the states are fetched too often to store them every time.
+    //
+    (:keptStates)
+    function keepStates() as Void {
+        if (
+            mStates != null && Settings.getCacheConfig() &&
+            store(HomeAssistantApp.scStorageKeyStates, [mTopHash, mTemplatesHash, Time.now().value(), mStates] as Lang.Array) &&
+            Settings.getMenuRefreshRate() > 0
+        ) {
+            keepTemplates();
+        }
+    }
+
+    //! Store the templates for the background service, which has no menu to get them from. They are in parts to
+    //! render one at a time, as that has little memory.
+    //
+    (:keptStates)
+    private function keepTemplates() as Void {
+        if (mTemplatesHash.equals(Storage.getValue(HomeAssistantApp.scStorageKeyTemplates))) {
+            return;
+        }
+        forgetTemplates();
+        var keys  = mTemplates.keys();
+        var part  = {};
+        var size  = 0;
+        var count = 0;
+        for (var i = 0; i < keys.size(); i++) {
+            var data     = mTemplates[keys[i]] as Lang.Dictionary;
+            var template = data["template"] as Lang.String?;
+            var length   = scTemplateOverhead + ((template == null) ? 0 : template.length());
+            if (size > 0 && size + length > scPartLength) {
+                if (!store(HomeAssistantApp.scStorageKeyTemplates + count, part)) {
+                    return;
+                }
+                count++;
+                part = {};
+                size = 0;
+            }
+            part[keys[i]] = data;
+            size += length;
+        }
+        if (size > 0 && store(HomeAssistantApp.scStorageKeyTemplates + count, part)) {
+            // The background service only uses the parts when they are complete.
+            Storage.setValue(HomeAssistantApp.scStorageKeyTemplates, mTemplatesHash);
+        }
+    }
+
+    //! Store a value if there is enough memory to do so, see `scStoreMemory`.
+    //!
+    //! @param key   The storage key.
+    //! @param value The value.
+    //!
+    //! @return True if the value has been stored.
+    //
+    (:keptStates)
+    private static function store(key as Lang.String, value as Lang.Array or Lang.Dictionary) as Lang.Boolean {
+        if (System.getSystemStats().freeMemory <= scStoreMemory * storageSize(value)) {
+            return false;
+        }
+        Storage.setValue(key, value);
+        return true;
+    }
+
+    //! Delete what is stored by `keepTemplates()`, and the states of these templates by the background service.
+    //
+    (:keptStates)
+    private static function forgetTemplates() as Void {
+        Storage.deleteValue(HomeAssistantApp.scStorageKeyTemplates);
+        for (var i = 0; Storage.getValue(HomeAssistantApp.scStorageKeyTemplates + i) != null; i++) {
+            Storage.deleteValue(HomeAssistantApp.scStorageKeyTemplates + i);
+            Storage.deleteValue(HomeAssistantApp.scStorageKeyStates + i);
+        }
+    }
+
+    //! Delete all that is stored by `keepStates()`.
+    //
+    (:keptStates)
+    static function forgetStates() as Void {
+        Storage.deleteValue(HomeAssistantApp.scStorageKeyStates);
+        forgetTemplates();
     }
 
     //! Construct the GET request to update all menu items.
@@ -450,42 +721,7 @@ class HomeAssistantMenuUpdater {
                 mApp.setApiStatus(WatchUi.loadResource($.Rez.Strings.Unavailable) as Lang.String);
             } else {
                 mNotifiedNoBle = false;
-                if (mItemsToUpdate == null or mTemplates == null) {
-                    mItemsToUpdate = mMenu.getItemsToUpdate();
-                    mTemplates = {};
-                    for (var i = 0; i < mItemsToUpdate.size(); i++) {
-                        var item     = mItemsToUpdate[i];
-                        var template = item.getTemplate();
-                        if (template != null) {
-                            mTemplates[i.toString()] = { "template" => template };
-                        }
-                        if (item instanceof HomeAssistantToggleMenuItem) {
-                            mTemplates[i.toString() + "t"] = { "template" => (item as HomeAssistantToggleMenuItem).getToggleTemplate() };
-                        }
-                        if (item instanceof HomeAssistantNumericMenuItem) {
-                            mTemplates[i.toString() + "n"] = { "template" => (item as HomeAssistantNumericMenuItem).getNumericTemplate() };
-                        }
-                        if (($ has :HomeAssistantSelectMenuItem) && (item instanceof HomeAssistantSelectMenuItem)) {
-                            var si = item as HomeAssistantSelectMenuItem;
-                            if ((si has :getSelectTemplate) && (si has :getOptionsTemplate)) {
-                                var selTpl = si.getSelectTemplate();
-                                if (selTpl != null) {
-                                    mTemplates[i.toString() + "s"] = { "template" => selTpl };
-                                }
-                                var optTpl = si.getOptionsTemplate();
-                                if (optTpl != null) {
-                                    mTemplates[i.toString() + "o"] = { "template" => optTpl };
-                                }
-                            }
-                        }
-                        if (($ has :HomeAssistantLightMenuItem) && (item instanceof HomeAssistantLightMenuItem)) {
-                            var li = item as HomeAssistantLightMenuItem;
-                            if (li has :getLightTemplate) {
-                                mTemplates[i.toString() + "l"] = { "template" => li.getLightTemplate() };
-                            }
-                        }
-                    }
-                }
+                compileTemplates();
                 // https://developers.home-assistant.io/docs/api/native-app-integration/sending-data/#render-templates
                 // System.println("HomeAssistantMenuUpdater updateMenuItems() URL=" + url + ", Template='" + mTemplate + "'");
                 // System.println("HomeAssistantMenuUpdater updateMenuItems() mUpdateInFlight=" + mUpdateInFlight);
@@ -515,6 +751,10 @@ class HomeAssistantMenuUpdater {
     //! locally as it is then efficient to take alternative action if the test fails.
     //
     function forceStatusUpdates() as Void {
+        // An action has just changed something, so do not keep the states from before it.
+        if (self has :setStates) {
+            setStates(null);
+        }
         // Don't mess with updates unless we are using a timer.
         if (Settings.getPollDelay() > 0) {
             mUpdateTimer.stop();

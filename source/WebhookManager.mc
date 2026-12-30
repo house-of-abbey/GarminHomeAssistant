@@ -17,8 +17,10 @@
 //-----------------------------------------------------------------------------------
 
 using Toybox.Lang;
+using Toybox.Background;
 using Toybox.Communications;
 using Toybox.System;
+using Toybox.Time;
 using Toybox.WatchUi;
 
 //! Home Assistant Webhook creation.
@@ -364,4 +366,41 @@ class WebhookManager {
         registerWebhookSensor();
     }
 
+    //! Register the events for the background service, or remove them, as required by the settings.
+    //!
+    //! An application has only one timed activity. So when the sensors are reported, the glance and the menu can only be
+    //! refreshed at that rate, otherwise it is the shorter one of their intervals.
+    //
+    function registerBackgroundEvents() as Void {
+        var isSensorsEnabled = Settings.IsSensorsEnabled();
+        var registered       = Background.getTemporalEventRegisteredTime();
+        var rate             = Settings.getBatteryRefreshRate();
+        // Always read these, as this also corrects them in the settings when they are below the minimum.
+        var glanceRate       = Settings.getGlanceRefreshRate();
+        var menuRate         = Settings.getMenuRefreshRate();
+        if (!isSensorsEnabled) {
+            rate = 0;
+            // The templates of the glance and the menu are only stored when the menu is cached. The devices that exclude
+            // "keptStates" have no refresh.
+            if (Settings.getCacheConfig() && (HomeAssistantMenuUpdater has :forgetStates)) {
+                rate = glanceRate;
+                if (menuRate > 0 && (rate <= 0 || menuRate < rate)) {
+                    rate = menuRate;
+                }
+            }
+        }
+        if (rate > 0) {
+            // Create the timed activity
+            if (registered == null || registered.value() != rate * 60) {
+                Background.registerForTemporalEvent(new Time.Duration(rate * 60)); // Convert to seconds
+            }
+        } else if (registered != null) {
+            Background.deleteTemporalEvent();
+        }
+        if (isSensorsEnabled) {
+            Background.registerForActivityCompletedEvent();
+        } else if (registered != null) {
+            Background.deleteActivityCompletedEvent();
+        }
+    }
 }

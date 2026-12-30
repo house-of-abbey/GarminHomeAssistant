@@ -120,6 +120,23 @@
   <property id="battery_level_refresh_rate" type="number">15</property>
 
   <!--
+    The interval (in minutes) at which the background service should fetch the
+    text of a customised glance, so that the next glance starts with a recent
+    one. 0 for never, otherwise at least 5. The rate of the battery level is
+    used instead when that is enabled by 'enable_battery_level'. The menu must
+    be cached by 'cache_config', as only then its glance section is stored. This
+    has no effect on the devices that exclude 'keptStates' in 'monkey.jungle'.
+  -->
+  <property id="glance_refresh_rate" type="number">0</property>
+
+  <!--
+    The interval (in minutes) at which the background service should fetch the
+    states in the menu, so that the application starts with recent ones. The
+    values and conditions are the same as for 'glance_refresh_rate'.
+  -->
+  <property id="menu_refresh_rate" type="number">0</property>
+
+  <!--
     Header 1:
     A user specified HTTP header name to be used in all HTTP requests.
     This is useful for some Home Assistant installations that require a
