@@ -1,22 +1,23 @@
-####################################################################################
+#-----------------------------------------------------------------------------------
 #
 # Distributed under MIT Licence
 #   See https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/LICENSE
 #
-####################################################################################
+#-----------------------------------------------------------------------------------
 #
-# GarminHomeAssistant is a Garmin IQ application written in Monkey C and routinely
-# tested on a Venu 2 device. The source code is provided at:
-#            https://github.com/house-of-abbey/GarminHomeAssistant
+# GarminHomeAssistant is a Garmin IQ application written in Monkey C for controlling
+# your Home Assistant.
 #
-# J D Abbey & P A Abbey, 28 December 2022
+# The source code is provided at:
+#    https://github.com/house-of-abbey/GarminHomeAssistant
 #
+# The list of contributors can be found at:
+#    https://github.com/house-of-abbey/GarminHomeAssistant/graphs/contributors?all=1
 #
 # Description:
 #
 # Python script to automatically translate the strings.xml file to each supported
-# language. Rewritten by krzys_h with the help of AI to use Gemini instead of
-# Google Translate for more contextual translations.
+# language. Uses Gemini AI instead of Google Translate for more contextual translations.
 #
 # Requirements:
 #   pip install google-genai beautifulsoup4 lxml
