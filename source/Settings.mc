@@ -50,7 +50,6 @@ class Settings {
     private static var mShowTypeIcons         as Lang.Boolean = true;
     private static var mIsSensorsEnabled      as Lang.Boolean = false;
     //! minutes
-    private static var mBatteryRefreshRate    as Lang.Number  = 15;
     //! Additional user configurable HTTP header 1 key
     private static var mUserHeader1Name       as Lang.String? = null;
     //! Additional user configurable HTTP header 1 value
@@ -85,7 +84,6 @@ class Settings {
         mMenuAlignment         = Properties.getValue("menu_alignment");
         mShowTypeIcons         = Properties.getValue("show_type_icons");
         mIsSensorsEnabled      = Properties.getValue("enable_battery_level");
-        mBatteryRefreshRate    = Properties.getValue("battery_level_refresh_rate");
         mClearWebhookId        = Properties.getValue("clear_webhook_id");
         updateHttpHeaders();
 

@@ -131,25 +131,24 @@
     <settingConfig type="numeric" min="5" />
   </setting>
 
-  <group
-    id="BackgroundRefresh"
-    title="@Strings.SettingsBackgroundRefresh"
-    description="@Strings.SettingsBackgroundRefreshDescription"
-    enableIfTrue="@Properties.cache_config"
+  <!--
+    These two require 'cache_config', but are not in a group with 'enableIfTrue'.
+    The Connect IQ application on the phone only saves the settings in a group
+    once after the installation, after that they cannot be changed any more.
+  -->
+  <setting
+    propertyKey="@Properties.glance_refresh_rate"
+    title="@Strings.SettingsGlanceRefreshRate"
   >
-    <setting
-      propertyKey="@Properties.glance_refresh_rate"
-      title="@Strings.SettingsGlanceRefreshRate"
-    >
-      <settingConfig type="numeric" min="0" max="1440" />
-    </setting>
-    <setting
-      propertyKey="@Properties.menu_refresh_rate"
-      title="@Strings.SettingsMenuRefreshRate"
-    >
-      <settingConfig type="numeric" min="0" max="1440" />
-    </setting>
-  </group>
+    <settingConfig type="numeric" min="0" max="1440" />
+  </setting>
+
+  <setting
+    propertyKey="@Properties.menu_refresh_rate"
+    title="@Strings.SettingsMenuRefreshRate"
+  >
+    <settingConfig type="numeric" min="0" max="1440" />
+  </setting>
 
   <group
     id="HttpHeader"

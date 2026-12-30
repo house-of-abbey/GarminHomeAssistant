@@ -55,21 +55,21 @@ The application only provides the integers without translation. When using the v
 
 ## Refreshing the Glance and the Menu
 
-It takes a moment until HomeAssistant has evaluated the templates. Until then the glance displays the text of the previous glance, and a [cached menu](README.md#changes-to-the-json-dashboard-definition--caching) displays the states it had when the application was last open. The background service can fetch both from time to time, so that they are recent when you look at them. The two settings for this are in the group _Refresh in the background_, both with an interval in minutes:
+It takes a moment until HomeAssistant has evaluated the templates. Until then the glance displays the text of the previous glance, and a [cached menu](README.md#changes-to-the-json-dashboard-definition--caching) displays the states it had when the application was last open. The background service can fetch both from time to time, so that they are recent when you look at them. There are two settings for this, both with an interval in minutes:
 
 | Setting | Default | Suggested | What it fetches |
 |:--------|:-------:|:---------:|:----------------|
 | Refresh the glance in the background             | 0 (off) | 60 | The text of a [customised glance](examples/Glance.md#customised-view), once this has been displayed for the first time |
 | Refresh the states in the menu in the background | 0 (off) | 120 | The states of all items, including those in groups |
 
-**The menu must be cached for both of them**, because the application only stores the templates of the glance and the menu then. Without the cache the group is disabled in the settings, and nothing is fetched in the background.
+**The menu must be cached for both of them**, because the application only stores the templates of the glance and the menu then. Without the cache you can still change the settings, but nothing is fetched in the background.
 
 The glance is worth the shorter interval, as you look at it more often. The shortest interval possible is 5 minutes, but refreshing more often than suggested is not recommended as each refresh costs some battery.
 
 - Run the application once after changing these settings, just as for [reporting](#start-reporting). This includes setting them to 0 to stop the refresh.
 - Open the application once after changing the menu too. It stores the menu's templates for the background service when it exits.
 - This only fetches data. It does not report any of the above to HomeAssistant.
-- An application has only one background service. It runs as often as the shorter of the two intervals, and the other one is due at the first run after its own interval. When reporting is enabled too, the service only runs at the rate chosen for that.
+- An application has only one background service. It runs as often as the shorter of the two intervals, and the other one is due at the first run after its own interval. When reporting is enabled too, the service only runs at the rate chosen for that, so the refresh is not more frequent than the reports. For example, with reports every 15 minutes, a refresh every 5 minutes is not possible.
 - Nothing is fetched while the phone is not connected. When a request fails, the next attempt is after the interval.
 - A larger menu takes more requests, as the background service has little memory. For example, a menu with 24 items takes 8 of them. A refresh is limited to 30 seconds, so with a slow connection the last items of a very large menu may keep their older states.
 
