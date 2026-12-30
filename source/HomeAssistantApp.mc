@@ -27,11 +27,12 @@ using Toybox.Timer;
 //
 (:glance, :background)
 class HomeAssistantApp extends Application.AppBase {
-    static const scStorageKeyMenu    as Lang.String = "menu";
-    static const scStorageKeyMenuSum as Lang.String = "menu_sum";
-    static const scStorageKeyGlance  as Lang.String = "glance";
-    static const scStorageKeyTexts   as Lang.String = "glance_texts";
-    static const scStorageKeyStates  as Lang.String = "menu_states";
+    static const scStorageKeyMenu      as Lang.String = "menu";
+    static const scStorageKeyMenuSum   as Lang.String = "menu_sum";
+    static const scStorageKeyGlance    as Lang.String = "glance";
+    static const scStorageKeyTexts     as Lang.String = "glance_texts";
+    static const scStorageKeyStates    as Lang.String = "menu_states";
+    static const scStorageKeyTemplates as Lang.String = "menu_templates";
 
     private var mApiStatus      as Lang.String?;
     private var mHaMenu         as HomeAssistantView?;  

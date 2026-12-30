@@ -18,7 +18,7 @@ using Toybox.Lang;
 using Toybox.System;
 
 //! The rendered templates of a customised glance. It takes a moment to fetch them, so a glance starts with those of the
-//! previous glance.
+//! previous glance, or newer ones from the background service.
 //!
 //! NB. This is not a part of `HomeAssistantApp`, because the background service loads that class too.
 //

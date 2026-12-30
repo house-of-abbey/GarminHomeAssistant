@@ -20,9 +20,15 @@ using Toybox.WatchUi;
 using Toybox.System;
 // Battery Level Reporting
 using Toybox.Background;
-using Toybox.Time;
 
 //! Home Assistant settings. 
+//!
+//! This class is the layer between the Properties and the application, which must only read the settings through it.
+//! The exception is the background service. It lives for a few seconds and has little memory, so it reads the few
+//! properties it needs directly.
+//!
+//! `update()` keeps a copy of the values. The refresh intervals have no copy, their getters read the property. They are
+//! rarely used, and a copy would take memory in the glance and the background service, which load this class too.
 //!
 //! <em>WARNING!</em> Careful putting ErrorView.show() calls in here. They need to be
 //! guarded so that they do not get called when only displaying the glance view.
@@ -50,8 +56,6 @@ class Settings {
     private static var mMenuAlignment         as Lang.Number  = WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT;
     private static var mShowTypeIcons         as Lang.Boolean = true;
     private static var mIsSensorsEnabled      as Lang.Boolean = false;
-    //! minutes
-    private static var mBatteryRefreshRate    as Lang.Number  = 15;
     //! Additional user configurable HTTP header 1 key
     private static var mUserHeader1Name       as Lang.String? = null;
     //! Additional user configurable HTTP header 1 value
@@ -86,12 +90,8 @@ class Settings {
         mMenuAlignment         = Properties.getValue("menu_alignment");
         mShowTypeIcons         = Properties.getValue("show_type_icons");
         mIsSensorsEnabled      = Properties.getValue("enable_battery_level");
-        mBatteryRefreshRate    = Properties.getValue("battery_level_refresh_rate");
-        mUserHeader1Name       = Properties.getValue("user_http_header1_name");
-        mUserHeader1Value      = Properties.getValue("user_http_header1_value");
-        mUserHeader2Name       = Properties.getValue("user_http_header2_name");
-        mUserHeader2Value      = Properties.getValue("user_http_header2_value");
         mClearWebhookId        = Properties.getValue("clear_webhook_id");
+        updateHttpHeaders();
 
         if (mIsApp && mMenuCheck && !mCacheConfig) {
             unsetMenuCheck();
@@ -102,6 +102,15 @@ class Settings {
                 // NB. Cannot show an Alert() here.
             }
         }
+    }
+
+    //! Read only the user's HTTP headers, for the background service which does not need the other settings.
+    //
+    static function updateHttpHeaders() as Void {
+        mUserHeader1Name       = Properties.getValue("user_http_header1_name");
+        mUserHeader1Value      = Properties.getValue("user_http_header1_value");
+        mUserHeader2Name       = Properties.getValue("user_http_header2_name");
+        mUserHeader2Value      = Properties.getValue("user_http_header2_value");
     }
 
     //! A webhook is required for non-privileged API calls.
@@ -131,17 +140,7 @@ class Settings {
                             mWebhookManager.registerWebhookSensors();
                         }
                     }
-                    if (mIsSensorsEnabled) {
-                        // Create the timed activity
-                        if ((Background.getTemporalEventRegisteredTime() == null) or
-                            (Background.getTemporalEventRegisteredTime() != (mBatteryRefreshRate * 60))) {
-                            Background.registerForTemporalEvent(new Time.Duration(mBatteryRefreshRate * 60)); // Convert to seconds
-                            Background.registerForActivityCompletedEvent();
-                        }
-                    } else if (Background.getTemporalEventRegisteredTime() != null) {
-                        Background.deleteTemporalEvent();
-                        Background.deleteActivityCompletedEvent();
-                    }
+                    mWebhookManager.registerBackgroundEvents();
                 }
             } else {
                 // Explicitly disable the background event which persists when the application closes.
@@ -362,6 +361,47 @@ class Settings {
             Background.deleteTemporalEvent();
             Background.deleteActivityCompletedEvent();
         }
+    }
+
+    //! Get the watch sensors reporting interval supplied as part of the Settings.
+    //!
+    //! @return The interval in minutes.
+    //
+    static function getBatteryRefreshRate() as Lang.Number {
+        return Properties.getValue("battery_level_refresh_rate") as Lang.Number;
+    }
+
+    //! Get the glance refresh interval supplied as part of the Settings.
+    //!
+    //! @return The interval in minutes, or 0 for no refresh.
+    //
+    static function getGlanceRefreshRate() as Lang.Number {
+        return getRefreshRate("glance_refresh_rate");
+    }
+
+    //! Get the menu refresh interval supplied as part of the Settings.
+    //!
+    //! @return The interval in minutes, or 0 for no refresh.
+    //
+    static function getMenuRefreshRate() as Lang.Number {
+        return getRefreshRate("menu_refresh_rate");
+    }
+
+    //! Get a refresh interval, which is at least the minimum for a timed activity. A shorter one is replaced in the
+    //! properties too, so that the user can see the value in use. The settings cannot enforce the minimum, as 0 turns the
+    //! refresh off.
+    //!
+    //! @param key The property with the interval.
+    //!
+    //! @return The interval in minutes, or 0 for no refresh.
+    //
+    private static function getRefreshRate(key as Lang.String) as Lang.Number {
+        var rate = Properties.getValue(key) as Lang.Number;
+        if (rate > 0 && rate < 5) {
+            rate = 5;
+            Properties.setValue(key, rate);
+        }
+        return rate;
     }
 
     //! Augment the HTTP header options passed in with the user configurable HTTP header key and value.
