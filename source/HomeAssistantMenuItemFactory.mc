@@ -29,6 +29,8 @@ class HomeAssistantMenuItemFactory {
     private var mNumericTypeIcon      as WatchUi.Bitmap?;
     private var mSelectTypeIcon       as WatchUi.Bitmap?;
     private var mLightTypeIcon        as WatchUi.Bitmap?;
+    (:menuIcon)
+    private var mToggleTypeIcon       as WatchUi.Bitmap?;
     private var mHomeAssistantService as HomeAssistantService;
 
     private static var instance;
@@ -56,12 +58,45 @@ class HomeAssistantMenuItemFactory {
     //!
     //! @return The icon.
     //
+    (:noMenuIcon)
     private function createIcon(rezId as Lang.ResourceId) as WatchUi.Bitmap {
         return new WatchUi.Bitmap({
             :rezId => rezId,
             :locX  => WatchUi.LAYOUT_HALIGN_CENTER,
             :locY  => WatchUi.LAYOUT_VALIGN_CENTER
         });
+    }
+
+    //! Create the icon for a type of menu item, to be displayed by the round sub-window.
+    //!
+    //! @param rezId The icon's resource.
+    //!
+    //! @return The icon.
+    //
+    (:menuIcon)
+    private function createIcon(rezId as Lang.ResourceId) as WatchUi.Bitmap {
+        return new HomeAssistantMenuIcon(rezId);
+    }
+
+    //! Set the icon of a toggle menu item. The toggle menu item itself has no room for an icon, but the round
+    //! sub-window displays it, instead of the menu's own icon.
+    //!
+    //! @param options Menu item options to add the icon to.
+    //
+    (:menuIcon)
+    private function setToggleIcon(options as Lang.Dictionary) as Void {
+        if (mToggleTypeIcon == null) {
+            mToggleTypeIcon = createIcon($.Rez.Drawables.ToggleTypeIcon);
+        }
+        options[:icon] = mToggleTypeIcon;
+    }
+
+    //! Leave the toggle menu item without an icon, for devices that cannot display it.
+    //!
+    //! @param options Menu item options
+    //
+    (:noMenuIcon)
+    private function setToggleIcon(options as Lang.Dictionary) as Void {
     }
 
     //! Toggle menu item.
@@ -85,6 +120,7 @@ class HomeAssistantMenuItemFactory {
         for (var i = 0; i < keys.size(); i++) {
             options[keys[i]] = mMenuItemOptions.get(keys[i]);
         }
+        setToggleIcon(options);
         return new HomeAssistantToggleMenuItem(
             label,
             template,
