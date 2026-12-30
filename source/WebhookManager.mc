@@ -14,7 +14,6 @@
 //-----------------------------------------------------------------------------------
 
 using Toybox.Lang;
-using Toybox.Application.Properties;
 using Toybox.Background;
 using Toybox.Communications;
 using Toybox.System;
@@ -370,16 +369,16 @@ class WebhookManager {
     //! refreshed at that rate, otherwise it is the shorter one of their intervals.
     //
     function registerBackgroundEvents() as Void {
-        var isSensorsEnabled = Properties.getValue("enable_battery_level") as Lang.Boolean;
+        var isSensorsEnabled = Settings.IsSensorsEnabled();
         var registered       = Background.getTemporalEventRegisteredTime();
-        var rate             = Properties.getValue("battery_level_refresh_rate") as Lang.Number;
+        var rate             = Settings.getBatteryRefreshRate();
         if (!isSensorsEnabled) {
             rate = 0;
             // The templates of the glance and the menu are only stored when the menu is cached. The devices that exclude
             // "keptStates" have no refresh.
             if (Settings.getCacheConfig() && (HomeAssistantMenuUpdater has :forgetStates)) {
-                rate = Properties.getValue("glance_refresh_rate") as Lang.Number;
-                var menuRate = Properties.getValue("menu_refresh_rate") as Lang.Number;
+                rate = Settings.getGlanceRefreshRate();
+                var menuRate = Settings.getMenuRefreshRate();
                 if (menuRate > 0 && (rate <= 0 || menuRate < rate)) {
                     rate = menuRate;
                 }

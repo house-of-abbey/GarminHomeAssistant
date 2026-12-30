@@ -13,7 +13,6 @@
 //
 //-----------------------------------------------------------------------------------
 
-using Toybox.Application.Properties;
 using Toybox.Application.Storage;
 using Toybox.Communications;
 using Toybox.Graphics;
@@ -598,7 +597,7 @@ class HomeAssistantMenuUpdater {
         if (
             mStates != null && Settings.getCacheConfig() &&
             store(HomeAssistantApp.scStorageKeyStates, [mTopHash, mTemplatesHash, Time.now().value(), mStates] as Lang.Array) &&
-            (Properties.getValue("menu_refresh_rate") as Lang.Number) > 0
+            Settings.getMenuRefreshRate() > 0
         ) {
             keepTemplates();
         }

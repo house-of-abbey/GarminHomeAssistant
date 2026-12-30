@@ -49,7 +49,6 @@ class Settings {
     private static var mMenuAlignment         as Lang.Number  = WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT;
     private static var mShowTypeIcons         as Lang.Boolean = true;
     private static var mIsSensorsEnabled      as Lang.Boolean = false;
-    //! minutes
     //! Additional user configurable HTTP header 1 key
     private static var mUserHeader1Name       as Lang.String? = null;
     //! Additional user configurable HTTP header 1 value
@@ -355,6 +354,33 @@ class Settings {
             Background.deleteTemporalEvent();
             Background.deleteActivityCompletedEvent();
         }
+    }
+
+    // The refresh intervals below are read from the properties when they are needed. They are not used often enough to
+    // justify a copy, which would take memory in the glance and the background service too.
+
+    //! Get the watch sensors reporting interval supplied as part of the Settings.
+    //!
+    //! @return The interval in minutes.
+    //
+    static function getBatteryRefreshRate() as Lang.Number {
+        return Properties.getValue("battery_level_refresh_rate") as Lang.Number;
+    }
+
+    //! Get the glance refresh interval supplied as part of the Settings.
+    //!
+    //! @return The interval in minutes.
+    //
+    static function getGlanceRefreshRate() as Lang.Number {
+        return Properties.getValue("glance_refresh_rate") as Lang.Number;
+    }
+
+    //! Get the menu refresh interval supplied as part of the Settings.
+    //!
+    //! @return The interval in minutes.
+    //
+    static function getMenuRefreshRate() as Lang.Number {
+        return Properties.getValue("menu_refresh_rate") as Lang.Number;
     }
 
     //! Augment the HTTP header options passed in with the user configurable HTTP header key and value.
