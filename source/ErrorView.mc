@@ -41,6 +41,7 @@ class ErrorView extends ScalableView {
     private var mErrorIcon;
     private var mTextArea        as WatchUi.TextArea?;
     private var mAntiAlias       as Lang.Boolean         = false;
+    private var mBackground      as Graphics.ColorType   = Graphics.COLOR_BLUE;
 
     private static var instance;
     private static var mShown as Lang.Boolean = false;
@@ -56,6 +57,12 @@ class ErrorView extends ScalableView {
         if (Graphics.Dc has :setAntiAlias) {
             mAntiAlias = true;
         }
+        // The devices with a semi-octagon display are the monochrome ones. They display blue as white, which hides the
+        // white text and icon. NB. `System.SCREEN_SHAPE_SEMI_OCTAGON` needs API level 3.3, which not all of them have.
+        var shape = System.getDeviceSettings().screenShape;
+        if (shape != System.SCREEN_SHAPE_ROUND && shape != System.SCREEN_SHAPE_RECTANGLE) {
+            mBackground = Graphics.COLOR_BLACK;
+        }
     }
 
     //! Construct the view.
@@ -64,6 +71,16 @@ class ErrorView extends ScalableView {
     //
     function onLayout(dc as Graphics.Dc) as Void {
         var w = dc.getWidth();
+        var y = pixelsForScreen(20.0);
+
+        // Some of the monochrome devices have a round sub-window, which covers the top right corner of the display. So
+        // the text starts below it, with a margin for the ring around the sub-window.
+        if (WatchUi has :getSubscreen) {
+            var subscreen = WatchUi.getSubscreen();
+            if (subscreen != null) {
+                y = subscreen.y + subscreen.height + pixelsForScreen(3.0);
+            }
+        }
 
         mTextArea = new WatchUi.TextArea({
             :text          => mText,
@@ -71,7 +88,7 @@ class ErrorView extends ScalableView {
             :font          => Graphics.FONT_XTINY,
             :justification => Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER,
             :locX          => 0,
-            :locY          => pixelsForScreen(20.0),
+            :locY          => y,
             :width         => w,
             :height        => pixelsForScreen(60.0)
         });
@@ -86,7 +103,7 @@ class ErrorView extends ScalableView {
         if (mAntiAlias) {
             dc.setAntiAlias(true);
         }
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLUE);
+        dc.setColor(Graphics.COLOR_WHITE, mBackground);
         dc.clear();
         dc.drawBitmap(w/2 - mErrorIcon.getWidth()/2, mErrorIconMargin, mErrorIcon);
         mTextArea.draw(dc);

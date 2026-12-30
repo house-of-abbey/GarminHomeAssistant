@@ -28,7 +28,8 @@ project.manifest = manifest.xml
 #    sub-window, these need "excludeAnnotations=noMenuIcon", a "resources-mono-launcher-*" and
 #    "resources-mono-icons-40" for the icons of the menu items, which the sub-window displays too.
 # NB. A device's own "excludeAnnotations" replaces this default, so it must include one of each.
-# "keptStates" is excluded from the devices with less than 100 kB of memory. Their menu starts without states.
+# "keptStates" is excluded from the devices with less than 100 kB of memory. Their menu starts without states, and nothing is
+# refreshed in the background.
 base.excludeAnnotations=smallGlance;menuIcon
 base.sourcePath = source;source-test;source-icon-item
 
