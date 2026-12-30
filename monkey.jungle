@@ -5,13 +5,16 @@
 #
 #-----------------------------------------------------------------------------------
 #
-# GarminHomeAssistant is a Garmin IQ application written in Monkey C and routinely
-# tested on a Venu 2 device. The source code is provided at:
-#            https://github.com/house-of-abbey/GarminHomeAssistant
+# GarminHomeAssistant is a Garmin IQ application written in Monkey C for controlling
+# your Home Assistant.
 #
-# J D Abbey & P A Abbey, 28 December 2022
+# The source code is provided at:
+#    https://github.com/house-of-abbey/GarminHomeAssistant
 #
-# Reference:
+# The list of contributors can be found at:
+#    https://github.com/house-of-abbey/GarminHomeAssistant/graphs/contributors?all=1
+#
+# References:
 #  * https://developer.garmin.com/connect-iq/reference-guides/jungle-reference/
 #
 #-----------------------------------------------------------------------------------
@@ -27,6 +30,12 @@ project.manifest = manifest.xml
 #  * "menuIcon" shows the "MenuIcon" drawable. It is for the monochrome devices with a round
 #    sub-window, these need "excludeAnnotations=noMenuIcon", a "resources-mono-launcher-*" and
 #    "resources-mono-icons-40" for the icons of the menu items, which the sub-window displays too.
+#
+# "touch"      - Only for touch screen devices and removes classes that can only be used by
+#                devices with touch screens.
+# "lightView"  - The 'light' type menu item is omitted from old smaller devices.
+# "selectView" - The 'select' type menu item is omitted from old smaller devices.
+#
 # NB. A device's own "excludeAnnotations" replaces this default, so it must include one of each.
 base.excludeAnnotations=smallGlance;menuIcon
 

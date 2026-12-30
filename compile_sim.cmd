@@ -6,17 +6,20 @@ rem    See https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/LICEN
 rem
 rem -----------------------------------------------------------------------------------
 rem
-rem  GarminHomeAssistant is a Garmin IQ application written in Monkey C and routinely
-rem  tested on a Venu 2 device. The source code is provided at:
-rem             https://github.com/house-of-abbey/GarminHomeAssistant
+rem  GarminHomeAssistant is a Garmin IQ application written in Monkey C for controlling
+rem  your Home Assistant.
 rem
-rem  J D Abbey & P A Abbey, 28 December 2022
+rem  The source code is provided at:
+rem     https://github.com/house-of-abbey/GarminHomeAssistant
 rem
-rem  For use when VS Code is misbehaving and failing to recompile before starting a simulation.
+rem  The list of contributors can be found at:
+rem     https://github.com/house-of-abbey/GarminHomeAssistant/graphs/contributors?all=1
 rem
-rem  Reference:
-rem   * Using Monkey C from the Command Line
-rem     https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/
+rem   For use when VS Code is misbehaving and failing to recompile before starting a simulation.
+rem
+rem   References:
+rem    * Using Monkey C from the Command Line
+rem      https://developer.garmin.com/connect-iq/reference-guides/monkey-c-command-line-setup/
 rem
 rem -----------------------------------------------------------------------------------
 
