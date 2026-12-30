@@ -47,10 +47,10 @@ class BackgroundServiceDelegate extends System.ServiceDelegate {
     //! A background run's first request can be refused at once with a Bluetooth error (Edge 850,
     //! firmware 33.22: -102 BLE_REQUEST_TOO_LARGE for ~200 bytes, every run); sent again right
     //! away it goes through.
-    private const MAX_RETRIES = 2;
+    private static const scMaxRetries = 2;
     //! The free memory required to have one part of the menu's templates rendered, in bytes.
     (:keptStates)
-    private const MIN_PART_MEMORY = 4096;
+    private static const scMinPartMemory = 4096;
 
     //! Class Constructor
     //
@@ -67,7 +67,7 @@ class BackgroundServiceDelegate extends System.ServiceDelegate {
     //
     function onReturnQueued(responseCode as Lang.Number, data as Null or Lang.Dictionary or Lang.String) as Void {
         // System.println("BackgroundServiceDelegate onReturnQueued() Response Code: " + responseCode);
-        if (responseCode <= -1 and responseCode >= -104 and mCurrent != null and mRetries < MAX_RETRIES) {
+        if (responseCode <= -1 and responseCode >= -104 and mCurrent != null and mRetries < scMaxRetries) {
             mRetries++;
             send(mCurrent);
         } else {
@@ -258,7 +258,7 @@ class BackgroundServiceDelegate extends System.ServiceDelegate {
         if (
             (mMenuPart > 0 or (Storage.getValue(HomeAssistantApp.scStorageKeyTemplates) != null and isDue("menu_refresh_rate"))) and
             // Running out of memory cannot be caught
-            System.getSystemStats().freeMemory > MIN_PART_MEMORY
+            System.getSystemStats().freeMemory > scMinPartMemory
         ) {
             templates = Storage.getValue(HomeAssistantApp.scStorageKeyTemplates + mMenuPart);
             mMenuPart++;

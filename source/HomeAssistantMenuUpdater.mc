@@ -617,7 +617,8 @@ class HomeAssistantMenuUpdater {
         var size  = 0;
         var count = 0;
         for (var i = 0; i < keys.size(); i++) {
-            var template = mTemplates[keys[i]]["template"] as Lang.String?;
+            var data     = mTemplates[keys[i]] as Lang.Dictionary;
+            var template = data["template"] as Lang.String?;
             var length   = scTemplateOverhead + ((template == null) ? 0 : template.length());
             if (size > 0 && size + length > scPartLength) {
                 if (!store(HomeAssistantApp.scStorageKeyTemplates + count, part)) {
@@ -627,7 +628,7 @@ class HomeAssistantMenuUpdater {
                 part = {};
                 size = 0;
             }
-            part[keys[i]] = mTemplates[keys[i]];
+            part[keys[i]] = data;
             size += length;
         }
         if (size > 0 && store(HomeAssistantApp.scStorageKeyTemplates + count, part)) {

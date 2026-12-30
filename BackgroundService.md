@@ -88,7 +88,7 @@ If this is not the case, head over to the [troubleshooting page](Troubleshooting
 
 ## Stop Reporting
 
-To stop the reporting, the option must be turned off in the settings and then the application run once. Running the application then removes the background service, unless it still has to [refresh the glance or the menu](#refreshing-the-glance-and-the-menu). Both the enable and repeat time settings can be changed whilst the application is running (i.e. live) and the background service will be amended.
+To stop the reporting, the option must be turned off in the settings and then the application run once. Running the application then also removes the background service, provided that the [refresh of the glance and the menu](#refreshing-the-glance-and-the-menu) is off too. Otherwise the service keeps running for the refresh only, and no longer reports anything. Both the enable and repeat time settings can be changed whilst the application is running (i.e. live) and the background service will be amended.
 
 ## Renaming the device
 
