@@ -23,6 +23,13 @@ using Toybox.Background;
 
 //! Home Assistant settings. 
 //!
+//! This class is the layer between the Properties and the application, which must only read the settings through it.
+//! The exception is the background service. It lives for a few seconds and has little memory, so it reads the few
+//! properties it needs directly.
+//!
+//! `update()` keeps a copy of the values. The refresh intervals have no copy, their getters read the property. They are
+//! rarely used, and a copy would take memory in the glance and the background service, which load this class too.
+//!
 //! <em>WARNING!</em> Careful putting ErrorView.show() calls in here. They need to be
 //! guarded so that they do not get called when only displaying the glance view.
 //
@@ -356,9 +363,6 @@ class Settings {
         }
     }
 
-    // The refresh intervals below are read from the properties when they are needed. They are not used often enough to
-    // justify a copy, which would take memory in the glance and the background service too.
-
     //! Get the watch sensors reporting interval supplied as part of the Settings.
     //!
     //! @return The interval in minutes.
@@ -369,18 +373,35 @@ class Settings {
 
     //! Get the glance refresh interval supplied as part of the Settings.
     //!
-    //! @return The interval in minutes.
+    //! @return The interval in minutes, or 0 for no refresh.
     //
     static function getGlanceRefreshRate() as Lang.Number {
-        return Properties.getValue("glance_refresh_rate") as Lang.Number;
+        return getRefreshRate("glance_refresh_rate");
     }
 
     //! Get the menu refresh interval supplied as part of the Settings.
     //!
-    //! @return The interval in minutes.
+    //! @return The interval in minutes, or 0 for no refresh.
     //
     static function getMenuRefreshRate() as Lang.Number {
-        return Properties.getValue("menu_refresh_rate") as Lang.Number;
+        return getRefreshRate("menu_refresh_rate");
+    }
+
+    //! Get a refresh interval, which is at least the minimum for a timed activity. A shorter one is replaced in the
+    //! properties too, so that the user can see the value in use. The settings cannot enforce the minimum, as 0 turns the
+    //! refresh off.
+    //!
+    //! @param key The property with the interval.
+    //!
+    //! @return The interval in minutes, or 0 for no refresh.
+    //
+    private static function getRefreshRate(key as Lang.String) as Lang.Number {
+        var rate = Properties.getValue(key) as Lang.Number;
+        if (rate > 0 && rate < 5) {
+            rate = 5;
+            Properties.setValue(key, rate);
+        }
+        return rate;
     }
 
     //! Augment the HTTP header options passed in with the user configurable HTTP header key and value.

@@ -187,6 +187,11 @@ function testBackgroundInterval(logger as Test.Logger) as Lang.Boolean {
     Test.assertEqual(RegisteredInterval.get(false, 0, 60, true), hasRefresh ? 60 : 0);
     Test.assertEqual(RegisteredInterval.get(false, 60, 30, false), 0);                   // The menu must be cached
     Test.assertEqual(RegisteredInterval.get(false, 1, 0, true), hasRefresh ? 5 : 0);     // The minimum
+    Test.assertEqual(Properties.getValue("glance_refresh_rate"), 5);                     // Displayed in the settings too
+    Test.assertEqual(Properties.getValue("menu_refresh_rate"), 0);                       // Still off
+    RegisteredInterval.get(true, 4, 1, false);                                           // Also when they are not used
+    Test.assertEqual(Properties.getValue("glance_refresh_rate"), 5);
+    Test.assertEqual(Properties.getValue("menu_refresh_rate"), 5);
     Test.assertEqual(RegisteredInterval.get(true, 30, 60, true), 15);                    // The reports go first
     Test.assertEqual(RegisteredInterval.get(false, 0, 0, true), 0);
     return true;

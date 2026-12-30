@@ -64,7 +64,7 @@ It takes a moment until HomeAssistant has evaluated the templates. Until then th
 
 **The menu must be cached for both of them**, because the application only stores the templates of the glance and the menu then. Without the cache you can still change the settings, but nothing is fetched in the background.
 
-The glance is worth the shorter interval, as you look at it more often. The shortest interval possible is 5 minutes, but refreshing more often than suggested is not recommended as each refresh costs some battery.
+The glance is worth the shorter interval, as you look at it more often. The shortest interval possible is 5 minutes, and the application changes a shorter one to 5 in the settings when it starts. Refreshing more often than suggested is not recommended, as each refresh costs some battery.
 
 - Run the application once after changing these settings, just as for [reporting](#start-reporting). This includes setting them to 0 to stop the refresh.
 - Open the application once after changing the menu too. It stores the menu's templates for the background service when it exits.

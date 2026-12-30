@@ -372,19 +372,18 @@ class WebhookManager {
         var isSensorsEnabled = Settings.IsSensorsEnabled();
         var registered       = Background.getTemporalEventRegisteredTime();
         var rate             = Settings.getBatteryRefreshRate();
+        // Always read these, as this also corrects them in the settings when they are below the minimum.
+        var glanceRate       = Settings.getGlanceRefreshRate();
+        var menuRate         = Settings.getMenuRefreshRate();
         if (!isSensorsEnabled) {
             rate = 0;
             // The templates of the glance and the menu are only stored when the menu is cached. The devices that exclude
             // "keptStates" have no refresh.
             if (Settings.getCacheConfig() && (HomeAssistantMenuUpdater has :forgetStates)) {
-                rate = Settings.getGlanceRefreshRate();
-                var menuRate = Settings.getMenuRefreshRate();
+                rate = glanceRate;
                 if (menuRate > 0 && (rate <= 0 || menuRate < rate)) {
                     rate = menuRate;
                 }
-            }
-            if (rate > 0 && rate < 5) {
-                rate = 5; // The minimum for a timed activity
             }
         }
         if (rate > 0) {
