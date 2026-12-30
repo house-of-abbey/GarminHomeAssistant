@@ -152,37 +152,32 @@
     <settingConfig type="numeric" min="0" max="1440" />
   </setting>
 
-  <group
-    id="HttpHeader"
-    title="@Strings.SettingsUserHttpHeader"
-    description="@Strings.SettingsUserHttpHeaderDescription"
+  <setting
+    propertyKey="@Properties.user_http_header1_name"
+    title="@Strings.SettingsUserHttpHeader1Name"
+    prompt="X-Garmin-Menu-Key"
   >
-    <setting
-      propertyKey="@Properties.user_http_header1_name"
-      title="@Strings.SettingsUserHttpHeader1Name"
-    >
-      <settingConfig type="alphaNumeric" />
-    </setting>
-    <setting
-      propertyKey="@Properties.user_http_header1_value"
-      title="@Strings.SettingsUserHttpHeader1Value"
-    >
-      <settingConfig type="alphaNumeric" />
-    </setting>
+    <settingConfig type="alphaNumeric" />
+  </setting>
+  <setting
+    propertyKey="@Properties.user_http_header1_value"
+    title="@Strings.SettingsUserHttpHeader1Value"
+  >
+    <settingConfig type="alphaNumeric" />
+  </setting>
 
-    <setting
-      propertyKey="@Properties.user_http_header2_name"
-      title="@Strings.SettingsUserHttpHeader2Name"
-    >
-      <settingConfig type="alphaNumeric" />
-    </setting>
-    <setting
-      propertyKey="@Properties.user_http_header2_value"
-      title="@Strings.SettingsUserHttpHeader2Value"
-    >
-      <settingConfig type="alphaNumeric" />
-    </setting>
-  </group>
+  <setting
+    propertyKey="@Properties.user_http_header2_name"
+    title="@Strings.SettingsUserHttpHeader2Name"
+  >
+    <settingConfig type="alphaNumeric" />
+  </setting>
+  <setting
+    propertyKey="@Properties.user_http_header2_value"
+    title="@Strings.SettingsUserHttpHeader2Value"
+  >
+    <settingConfig type="alphaNumeric" />
+  </setting>
 
   <setting
     propertyKey="@Properties.clear_webhook_id"
