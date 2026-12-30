@@ -81,22 +81,31 @@ class HomeAssistantMenuItemFactory {
     //! Set the icon of a toggle menu item. The toggle menu item itself has no room for an icon, but the round
     //! sub-window displays it, instead of the menu's own icon.
     //!
-    //! @param options Menu item options to add the icon to.
+    //! @param options   Menu item options to add the icon to.
+    //! @param entity_id Home Assistant Entity ID
     //
     (:menuIcon)
-    private function setToggleIcon(options as Lang.Dictionary) as Void {
-        if (mToggleTypeIcon == null) {
-            mToggleTypeIcon = createIcon($.Rez.Drawables.ToggleTypeIcon);
+    private function setToggleIcon(options as Lang.Dictionary, entity_id as Lang.String?) as Void {
+        if (entity_id != null && entity_id.find("light.") == 0) {
+            if (mLightTypeIcon == null) {
+                mLightTypeIcon = createIcon($.Rez.Drawables.LightTypeIcon);
+            }
+            options[:icon] = mLightTypeIcon;
+        } else {
+            if (mToggleTypeIcon == null) {
+                mToggleTypeIcon = createIcon($.Rez.Drawables.ToggleTypeIcon);
+            }
+            options[:icon] = mToggleTypeIcon;
         }
-        options[:icon] = mToggleTypeIcon;
     }
 
     //! Leave the toggle menu item without an icon, for devices that cannot display it.
     //!
-    //! @param options Menu item options
+    //! @param options   Menu item options
+    //! @param entity_id Home Assistant Entity ID
     //
     (:noMenuIcon)
-    private function setToggleIcon(options as Lang.Dictionary) as Void {
+    private function setToggleIcon(options as Lang.Dictionary, entity_id as Lang.String?) as Void {
     }
 
     //! Toggle menu item.
@@ -120,7 +129,7 @@ class HomeAssistantMenuItemFactory {
         for (var i = 0; i < keys.size(); i++) {
             options[keys[i]] = mMenuItemOptions.get(keys[i]);
         }
-        setToggleIcon(options);
+        setToggleIcon(options, entity_id);
         return new HomeAssistantToggleMenuItem(
             label,
             template,

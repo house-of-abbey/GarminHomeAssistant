@@ -239,15 +239,15 @@ class HomeAssistantView extends WatchUi.Menu2 {
     private function setMenuIcon() as Void {
     }
 
-    //! Overrides `WatchUi.Menu2.addItem()` so that, while the type icons are hidden, a
-    //! `HomeAssistantMenuItem` is added as the plain menu item displaying it, which is its
-    //! identifier.
+    //! Overrides `WatchUi.Menu2.addItem()` so that a `HomeAssistantMenuItem` is added as the
+    //! menu item displaying it, which is its identifier. It only has one when the type icons
+    //! are not set to the default of the device, see `HomeAssistantBaseMenuItem`.
     //!
     //! @param item The menu item to add.
     //
     function addItem(item as WatchUi.MenuItem) as Void {
-        var plain = item.getId();
-        WatchUi.Menu2.addItem((plain instanceof WatchUi.MenuItem) ? plain : item);
+        var displayed = item.getId();
+        WatchUi.Menu2.addItem((displayed instanceof WatchUi.MenuItem) ? displayed : item);
     }
 
     //! Return a list of items that need to be updated within this menu, but not those of its submenus, see

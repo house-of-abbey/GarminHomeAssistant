@@ -31,6 +31,7 @@ project.manifest = manifest.xml
 # "keptStates" is excluded from the devices with less than 100 kB of memory. Their menu starts without states, and nothing is
 # refreshed in the background.
 base.excludeAnnotations=smallGlance;menuIcon
+base.sourcePath = source;source-test;source-icon-item
 
 # Devices that support publishing complications (Connect IQ API >= 4.2 watches) also get
 # "resources-complication", which declares a status complication so watch faces can launch
@@ -79,7 +80,8 @@ d2mach1.resourcePath = $(d2mach1.resourcePath);resources-launcher-60-60;resource
 d2mach2.resourcePath = $(d2mach2.resourcePath);resources-launcher-65-65;resources-icons-53;resources-complication
 d2mach2pro.resourcePath = $(d2mach2pro.resourcePath);resources-launcher-65-65;resources-icons-53;resources-complication
 # Screen Size 176x176 launcher icon size 62x62
-descentg1.resourcePath = $(descentg1.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40
+descentg1.resourcePath = $(descentg1.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40;resources-mono-settings
+descentg1.sourcePath = source;source-test;source-plain-item
 descentg1.excludeAnnotations=selectView;smallGlance;lightView;keptStates;noMenuIcon;touch
 # Screen Size 390x390 launcher icon size 60x60
 descentg2.resourcePath = $(descentg2.resourcePath);resources-launcher-60-60;resources-icons-46;resources-complication
@@ -273,13 +275,16 @@ gpsmap67.resourcePath = $(gpsmap67.resourcePath);resources-launcher-33-33;resour
 gpsmap67.excludeAnnotations=smallGlance;menuIcon;touch
 gpsmaph1.resourcePath = $(gpsmaph1.resourcePath);resources-launcher-33-33;resources-icons-28
 # Screen Size 176x176 launcher icon size 62x62
-instinct2.resourcePath = $(instinct2.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40
+instinct2.resourcePath = $(instinct2.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40;resources-mono-settings
+instinct2.sourcePath = source;source-test;source-plain-item
 instinct2.excludeAnnotations=selectView;smallGlance;lightView;keptStates;noMenuIcon;touch
 # Screen Size 163x156 launcher icon size 54x54
-instinct2s.resourcePath = $(instinct2s.resourcePath);resources-mono-launcher-54-54;resources-mono-icons-40
+instinct2s.resourcePath = $(instinct2s.resourcePath);resources-mono-launcher-54-54;resources-mono-icons-40;resources-mono-settings
+instinct2s.sourcePath = source;source-test;source-plain-item
 instinct2s.excludeAnnotations=selectView;smallGlance;lightView;keptStates;noMenuIcon;touch
 # Screen Size 176x176 launcher icon size 62x62
-instinct2x.resourcePath = $(instinct2x.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40
+instinct2x.resourcePath = $(instinct2x.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40;resources-mono-settings
+instinct2x.sourcePath = source;source-test;source-plain-item
 instinct2x.excludeAnnotations=selectView;smallGlance;lightView;keptStates;noMenuIcon;touch
 # Screen Size 390x390 launcher icon size 60x60, but the icon size used here is reduced as the menu items were clipped.
 instinct3amoled45mm.resourcePath = $(instinct3amoled45mm.resourcePath);resources-launcher-60-60;resources-icons-32;resources-complication
@@ -288,19 +293,23 @@ instinct3amoled45mm.excludeAnnotations=smallGlance;menuIcon;touch
 instinct3amoled50mm.resourcePath = $(instinct3amoled50mm.resourcePath);resources-launcher-60-60;resources-icons-34;resources-complication
 instinct3amoled50mm.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 176x176 launcher icon size 62x62
-instinct3solar45mm.resourcePath = $(instinct3solar45mm.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40;resources-complication
+instinct3solar45mm.resourcePath = $(instinct3solar45mm.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40;resources-complication;resources-mono-settings
+instinct3solar45mm.sourcePath = source;source-test;source-plain-item
 instinct3solar45mm.excludeAnnotations=fullGlance;lightView;noMenuIcon;touch
 # Screen Size 176x176 launcher icon size 26x26
-instinctcrossover.resourcePath = $(instinctcrossover.resourcePath);resources-launcher-26-26;resources-icons-21-w
+instinctcrossover.resourcePath = $(instinctcrossover.resourcePath);resources-launcher-26-26;resources-icons-21-w;resources-mono-settings
+instinctcrossover.sourcePath = source;source-test;source-plain-item
 instinctcrossover.excludeAnnotations=selectView;smallGlance;lightView;keptStates;menuIcon;touch
 # Screen Size 390x390 launcher icon size 38x38
 instinctcrossoveramoled.resourcePath = $(instinctcrossoveramoled.resourcePath);resources-launcher-38-38;resources-icons-46;resources-complication
 instinctcrossoveramoled.excludeAnnotations=smallGlance;menuIcon;touch
 # Screen Size 166x166 launcher icon size 52x52, but the icon size used here is reduced as the menu items were clipped.
-instincte40mm.resourcePath = $(instincte40mm.resourcePath);resources-mono-launcher-52-52;resources-mono-icons-40;resources-complication
+instincte40mm.resourcePath = $(instincte40mm.resourcePath);resources-mono-launcher-52-52;resources-mono-icons-40;resources-complication;resources-mono-settings
+instincte40mm.sourcePath = source;source-test;source-plain-item
 instincte40mm.excludeAnnotations=fullGlance;lightView;noMenuIcon;touch
 # Screen Size	176x176 launcher icon size 62x62, but the icon size used here is reduced as the menu items were clipped.
-instincte45mm.resourcePath = $(instincte45mm.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40;resources-complication
+instincte45mm.resourcePath = $(instincte45mm.resourcePath);resources-mono-launcher-62-62;resources-mono-icons-40;resources-complication;resources-mono-settings
+instincte45mm.sourcePath = source;source-test;source-plain-item
 instincte45mm.excludeAnnotations=fullGlance;lightView;noMenuIcon;touch
 # Screen Size 218x218 launcher icon size 30x30
 legacyherocaptainmarvel.resourcePath = $(legacyherocaptainmarvel.resourcePath);resources-launcher-30-30;resources-icons-26

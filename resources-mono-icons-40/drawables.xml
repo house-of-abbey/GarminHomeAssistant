@@ -51,6 +51,12 @@
             <color>FFFFFF</color>
         </palette>
     </bitmap>
+    <bitmap id="LightTypeIcon" filename="light_type.svg" dithering="none">
+        <palette disableTransparency="true">
+            <color>000000</color>
+            <color>FFFFFF</color>
+        </palette>
+    </bitmap>
     <bitmap id="ToggleTypeIcon" filename="toggle_type.svg" dithering="none">
         <palette disableTransparency="true">
             <color>000000</color>

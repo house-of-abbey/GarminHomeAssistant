@@ -1,2 +1,2 @@
 # Use together with monkey.jungle and monkeyc --unit-test.
-base.sourcePath = source;source-test
+base.sourcePath = source;source-test;source-icon-item

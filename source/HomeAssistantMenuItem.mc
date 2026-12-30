@@ -19,22 +19,19 @@ using Toybox.Graphics;
 
 //! Generic menu item with an icon that optionally renders a Home Assistant Template.
 //! With version 3.17, KostaMadorsky provided an efficient means to render menu items
-//! without icons, and avoiding the awkwardnesses of dual inheritance. The feature
-//! adds a non-icon menu item to an instance of this object, which does increase memory
-//! usage when the option is selected, but crucially avoids consuming too much more
-//! memory for older 98k devices by keeping the option de-selected. The effect of this
+//! without icons, and avoiding the awkwardnesses of dual inheritance. The effect of this
 //! change is to allow the space for the type icon to be reclaimed for text via an
 //! global application toggle option in the settings.
+//!
+//! The base class is a menu item with or without an icon, whichever is the default for the
+//! device. When the setting is changed, the base class adds a menu item of the other kind to
+//! an instance of this object. That does increase memory usage, but crucially avoids
+//! consuming too much more memory for older 98k devices with the default setting.
 //
-class HomeAssistantMenuItem extends WatchUi.IconMenuItem {
+class HomeAssistantMenuItem extends HomeAssistantBaseMenuItem {
     private var mTemplate as Lang.String?;
 
     //! Class Constructor
-    //!
-    //! A `WatchUi.IconMenuItem` always reserves space for its icon, even an empty one, and cannot be
-    //! created without one. So when the type icons are hidden, a plain `WatchUi.MenuItem` is
-    //! displayed in place of this menu item. Each is the other's identifier, see
-    //! `HomeAssistantView.addItem()` and `getDisplayedItem()`.
     //!
     //! @param label    Menu item label
     //! @param template Menu item template
@@ -48,26 +45,19 @@ class HomeAssistantMenuItem extends WatchUi.IconMenuItem {
             :icon      as Graphics.BitmapType or WatchUi.Drawable or Lang.Symbol
         }?
     ) {
-        WatchUi.IconMenuItem.initialize(
-            label,
-            null,
-            // options[:icon] will just be ignored, no need to create a new Lang.Dictionary.
-            /* identifier: */ Settings.isShowTypeIcons() ? null : new WatchUi.MenuItem(label, null, self, options),
-            options[:icon],
-            options
-        );
+        HomeAssistantBaseMenuItem.initialize(label, options);
         mTemplate = template;
     }
 
-    //! Returns the menu item to be displayed. Either the item passed in, if icons are shown, or the non-icon item.
-    //! The non-icon item is the *identifier* of the icon menu item passed when it is initialised, see `initialize()`.
+    //! Returns the menu item providing the behaviour and state. Either the item passed in, or the item it is displayed
+    //! in place of, which is its *identifier*, see `HomeAssistantBaseMenuItem.initialize()`.
     //!
-    //! @param item A HomeAssistantMenuItem
+    //! @param item The menu item in the menu
     //!
     //! @return The menu item providing the behaviour and state.
     //
     static function getDisplayedItem(item as WatchUi.MenuItem) as WatchUi.MenuItem {
-        // `getId()` returns the non-icon menu item passed as *identifier* when initialised
+        // `getId()` returns the `HomeAssistantMenuItem` passed as *identifier* when initialised
         var behind = item.getId();
         return (behind instanceof HomeAssistantMenuItem) ? behind : item;
     }
@@ -89,18 +79,18 @@ class HomeAssistantMenuItem extends WatchUi.IconMenuItem {
     }
 
     //! Overrides `WatchUi.MenuItem.setSubLabel()` so that the sub label updates made by
-    //! `updateState()`, here and in the subclasses, reach the plain menu item being displayed
-    //! when the type icons are hidden. This override effectively proxies the sub label update
-    //! call and redirects to which ever menu item object is currently being displayed.
+    //! `updateState()`, here and in the subclasses, reach the menu item being displayed when
+    //! that is not this one. This override effectively proxies the sub label update call and
+    //! redirects to which ever menu item object is currently being displayed.
     //!
     //! @param subLabel The new sub label.
     //
     function setSubLabel(subLabel as Lang.String or Lang.ResourceId or Null) as Void {
-        var plain = getId() as WatchUi.MenuItem?;
-        if (plain == null) {
-            WatchUi.IconMenuItem.setSubLabel(subLabel);
+        var displayed = getId() as WatchUi.MenuItem?;
+        if (displayed == null) {
+            HomeAssistantBaseMenuItem.setSubLabel(subLabel);
         } else {
-            plain.setSubLabel(subLabel);
+            displayed.setSubLabel(subLabel);
         }
     }
 
