@@ -89,6 +89,8 @@ These metrics are gathered without debug (`--release`) and with a simple small m
 |   3.24  | `instinct2` |      94,016 |  62,192 |  31,824 |
 |   3.24  | `venu2`     |     781,880 |  74,600 | 707,280 |
 
+Values are measured in bytes.
+
 ## Garmin Devices
 
 The following table details all the devices as at March 2026 and whether they are supported by Garmin HomeAssistant. The available application and glance memory is also detailed so that it can be compared to an application version listed above. Of particular concern are the 'Instinct' range of devices, being the smallest we currently support. New feature requests are now being vetted against how they might affect our ability to support the 'Instinct' range of devices. At some point support may have to be withdrawn in order to allow the Garmin HomeAssistant application to grow further.
