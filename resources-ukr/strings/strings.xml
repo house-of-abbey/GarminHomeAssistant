@@ -95,9 +95,6 @@
     повинна повторно надсилати дані.</string>
   <string id="SettingsGlanceRefreshRate">Оновлювати віджет у фоні: інтервал у хвилинах. 0 — вимкнено, інакше не менше 5. Щоб заощадити заряд акумулятора, рекомендовано 60 або більше. Потрібне кешування меню. Якщо увімкнено надсилання даних, оновлення буде не частіше за нього.</string>
   <string id="SettingsMenuRefreshRate">Оновлювати стани в меню у фоні: інтервал у хвилинах. 0 — вимкнено, інакше не менше 5. Щоб заощадити заряд акумулятора, рекомендовано 120 або більше. Потрібне кешування меню. Якщо увімкнено надсилання даних, оновлення буде не частіше за нього.</string>
-  <string id="SettingsUserHttpHeader">Наданий користувачем HTTP-заголовок</string>
-  <string id="SettingsUserHttpHeaderDescription">Деякі інсталяції Home Assistant вимагають
-    зазначення спеціального HTTP-заголовка для функціонування.</string>
   <string id="SettingsUserHttpHeader1Name">Наданий користувачем HTTP-заголовок 1: Ім'я</string>
   <string id="SettingsUserHttpHeader1Value">Наданий користувачем HTTP-заголовок 1: Значення</string>
   <string id="SettingsUserHttpHeader2Name">Наданий користувачем HTTP-заголовок 2: Ім'я</string>
