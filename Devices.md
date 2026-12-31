@@ -86,8 +86,8 @@ These metrics are gathered without debug (`--release`) and with a simple small m
 
 | Version | Device      | Total       | Used    | Free    |
 |:-------:|:------------|------------:|--------:|--------:|
-|   3.24  | `instinct2` |      94,112 |  61,984 |  32,128 |
-|   3.24  | `venu2`     |     781,976 |  74,192 | 707,784 |
+|   3.24  | `instinct2` |      94,016 |  62,192 |  31,824 |
+|   3.24  | `venu2`     |     781,880 |  74,600 | 707,280 |
 
 ## Garmin Devices
 
