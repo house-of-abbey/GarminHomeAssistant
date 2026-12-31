@@ -1,5 +1,20 @@
-// Distributed under MIT Licence.
-// See https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/LICENSE
+//-----------------------------------------------------------------------------------
+//
+// Distributed under MIT Licence
+//   See https://github.com/house-of-abbey/GarminHomeAssistant/blob/main/LICENSE
+//
+//-----------------------------------------------------------------------------------
+//
+// GarminHomeAssistant is a Garmin IQ application written in Monkey C for controlling
+// your Home Assistant.
+//
+// The source code is provided at:
+//    https://github.com/house-of-abbey/GarminHomeAssistant
+//
+// The list of contributors can be found at:
+//    https://github.com/house-of-abbey/GarminHomeAssistant/graphs/contributors?all=1
+//
+//-----------------------------------------------------------------------------------
 
 using Toybox.Application.Properties;
 using Toybox.Application.Storage;
