@@ -383,6 +383,10 @@ Whilst it would be a smoother experience, there are no plans to make the menu de
 2. V3.3 proved that older devices are now reaching their memory limits. If you have an old device with limited memory to spare you will probably find the App disables the automatic method for you. If your device crashes with this option turned on, best turn it off manually and let me know via a [Github issue](https://github.com/house-of-abbey/GarminHomeAssistant/issues). This will allow us to fine tune the conditions for insufficient memory. We will then ask you to perform a [small task to retrieve the debug information](https://developer.garmin.com/connect-iq/core-topics/debugging/) we need about memory usage.
 3. Restarting is simple for the user and simpler for the code.
 
+### Securing Your Menu
+
+If you do not like the idea of your JSON menu being public, e.g. sensitive or personal details in your definition you would rather not be public, then you might like to try the [Garmin Menu](https://github.com/tjuuljensen/ha-garmin-menu) integration for Home Assistant. **Please note it is a separate project** that can be installed on your Home Assistant Server and offers **protection to your JSON menu file** using a key placed in the one of the header field pairs. Setup instructions and a more thorough explanation are provided by following the previous link. Please seek support for this function from the author of "Garmin Menu", instead of this project. We're advertising it here to make people aware of the option.
+
 ### Vibration
 
 The application uses vibration to confirm the action has been requested, which is different to the 'toast' that appears to show the action has been successfully executed. This is enabled by default but may be turned off if you do not desire this behaviour.
