@@ -32,9 +32,18 @@ rem Assume we can create and use this directory
 set DEST=bin
 
 rem Device for simulation
-set DEVICE=venu2
+set DEVICE=instinct2
+
 rem Reset the settings, or set some basic ones if the simulator keeps clobbering them
+rem Sourced from '%SRC%\HOMEASSISTANT.SET', so this file needs to exist, based on a copy
+rem of a previous simulator run.
 set INITIALSETTINGS=0
+
+rem Delete settings?
+rem If the smaller devices start with out of memory complaints, then you need to
+rem delete the old settings before the simulator will run.
+set DELETESETTINGS=0
+
 rem Path to the settings file
 set SETTINGS=%USERPROFILE%\AppData\Local\Temp\com.garmin.connectiq\GARMIN\APPS\SETTINGS\HOMEASSISTANT.SET
 set JUNGLE=monkey.jungle
@@ -114,6 +123,13 @@ echo.
 
 rem call %SDK_PATH%\connectiq.bat
 start "Simulator" "%SDK_PATH%\simulator.exe"
+
+if %DELETESETTINGS% equ 1 (
+  if exist %SETTINGS% (
+    echo Deleting old settings at '%SETTINGS%'
+    del /f /q %SETTINGS%
+  )
+)
 
 rem Compile PRG for a single device for side loading
 "%JAVA_PATH%\java.exe" ^
