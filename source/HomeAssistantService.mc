@@ -82,10 +82,12 @@ class HomeAssistantService {
     ) as Void {
         var c = context as Lang.Dictionary;
         var entity_id;
-        var exit = false;
+        var exit   = false;
+        var update = true;
         if (c != null) {
             entity_id = c[:entity_id] as Lang.String;
             exit      = c[:exit]      as Lang.Boolean;
+            update    = c[:update]    as Lang.Boolean;
         }
         // System.println("HomeAssistantService onReturnCall() Response Code: " + responseCode);
         // System.println("HomeAssistantService onReturnCall() Response Data: " + data);
@@ -123,7 +125,9 @@ class HomeAssistantService {
 
             case 200:
                 // System.println("HomeAssistantService onReturnCall(): Action executed.");
-                getApp().forceStatusUpdates();
+                if (update) {
+                    getApp().forceStatusUpdates();
+                }
                 var d     = data as Lang.Array;
                 var toast = WatchUi.loadResource($.Rez.Strings.Executed) as Lang.String;
                 for(var i = 0; i < d.size(); i++) {
@@ -158,11 +162,16 @@ class HomeAssistantService {
     //! @param action The Home Assistant action to be run, e.g. from the JSON `action` field.
     //! @param data   Data to be supplied to the action call.
     //! @param exit   Whether to exit the app after making the call.
+    //! @param update Whether to update the UI after making the call. If there is a delay in
+    //!               Home Assistant reflecting that a change has taken effect, then out of
+    //!               date status can be returned and clobber the correctly updated local
+    //!               status provided on tap.
     //
     function call(
         action as Lang.String,
-        data    as Lang.Dictionary?,
-        exit    as Lang.Boolean
+        data   as Lang.Dictionary?,
+        exit   as Lang.Boolean,
+        update as Lang.Boolean
     ) as Void {
         var phoneConnected    = System.getDeviceSettings().phoneConnected;
         var internetAvailable = System.getDeviceSettings().connectionAvailable;
@@ -175,7 +184,7 @@ class HomeAssistantService {
                     :type   => "action",
                     :action => action,
                     :data   => data,
-                    :exit   => exit,
+                    :exit   => exit
                 }, dialog),
                 WatchUi.SLIDE_LEFT
             );
@@ -211,7 +220,8 @@ class HomeAssistantService {
                     :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON,
                     :context      => {
                         :entity_id => entity_id,
-                        :exit      => exit
+                        :exit      => exit,
+                        :update    => update
                     }
                 },
                 method(:onReturnCall)

@@ -289,7 +289,8 @@ class HomeAssistantMenuItemFactory {
             }
         }
         var selectAction     = null as Lang.String?;
-        var dataAttribute    = "option";
+        var optsAttrib       = "options" as Lang.String;
+        var dataAttribute    = "option" as Lang.String;
         var labels           = [] as Lang.Array<Lang.String>;
         var values           = [] as Lang.Array<Lang.String>;
         if (tap_action != null) {
@@ -301,8 +302,10 @@ class HomeAssistantMenuItemFactory {
             if (dattr != null) {
                 dataAttribute = dattr;
             }
-            var opts = tap_action.get("options") as Lang.Array?;
-            if (opts != null) {
+            var opts = tap_action.get("options");
+            if (opts instanceof Lang.String) {
+                optsAttrib = opts as Lang.String;
+            } else if (opts instanceof Lang.Array) {
                 for (var j = 0; j < opts.size(); j++) {
                     var opt = opts[j];
                     if (opt instanceof Lang.Dictionary) {
@@ -335,6 +338,8 @@ class HomeAssistantMenuItemFactory {
             template,
             selectAction,
             data,
+            optsAttrib,
+            tap_action.get("attribute") as Lang.String?,
             dataAttribute,
             labels,
             values,

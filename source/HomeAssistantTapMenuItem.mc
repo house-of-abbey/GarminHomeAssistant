@@ -136,7 +136,12 @@ class HomeAssistantTapMenuItem extends HomeAssistantMenuItem {
     //
     public function onConfirm(b as Lang.Boolean) as Void {
         if (mAction != null) {
-            mHomeAssistantService.call(mAction, mData, mExit);
+            mHomeAssistantService.call(
+                mAction,
+                mData,
+                mExit,
+                true
+            );
         }
     }
 

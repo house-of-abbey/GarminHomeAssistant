@@ -718,16 +718,22 @@
               "title": "Additional action data",
               "description": "Fixed Home Assistant service data. The selected option value is merged into this object using data_attribute."
             },
+            "attribute": {
+              "type": "string",
+              "title": "The attribute on the entity that holds the state to be read.",
+              "description": "Key name in the service call data for the selected option value. Defaults to 'option'.",
+              "default": "option"
+            },
             "data_attribute": {
               "type": "string",
-              "title": "Attribute on the action data",
+              "title": "The attribute on the action call that sets the state.",
               "description": "Key name in the service call data for the selected option value. Defaults to 'option'.",
               "default": "option"
             },
             "options": {
-              "type": "array",
-              "title": "Manual options",
-              "description": "Manually specified options. Each entry is either an object with 'value' and 'label', or a plain string (used as both value and label). If omitted, options are fetched from the entity's 'options' attribute.",
+              "type": ["string", "array"],
+              "title": "The name of the options attribute or manually specified options",
+              "description": "If omitted, options are fetched from the entity's 'options' attribute. If the entity attribute to extract the options list from is not 'options', specify it here as a string, or specify the options manually. If manually specified, then each entry is either an object with 'value' and 'label', or a plain string (used as both value and label).",
               "items": {
                 "oneOf": [
                   {

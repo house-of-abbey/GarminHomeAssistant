@@ -27,10 +27,13 @@ using Toybox.Graphics;
 class HomeAssistantSelectMenuItem extends HomeAssistantMenuItem {
     private var mHomeAssistantService as HomeAssistantService?;
     private var mAction               as Lang.String?;
+    private var mForceUpdate          as Lang.Boolean;
     private var mConfirm              as Lang.Boolean or Lang.String or Null;
     private var mExit                 as Lang.Boolean;
     private var mPin                  as Lang.Boolean;
     private var mData                 as Lang.Dictionary?;
+    private var mOptsAttrib           as Lang.String;
+    private var mAttribute            as Lang.String?;
     private var mDataAttribute        as Lang.String;
     private var mSelectedValue        as Lang.String?;
     private var mPendingValue         as Lang.String?;
@@ -45,6 +48,8 @@ class HomeAssistantSelectMenuItem extends HomeAssistantMenuItem {
         template         as Lang.String,
         action           as Lang.String?,
         data             as Lang.Dictionary?,
+        optsAttrib       as Lang.String,
+        attribute        as Lang.String?,
         dataAttribute    as Lang.String,
         labels           as Lang.Array<Lang.String>,
         values           as Lang.Array<Lang.String>,
@@ -58,7 +63,10 @@ class HomeAssistantSelectMenuItem extends HomeAssistantMenuItem {
         haService        as HomeAssistantService
     ) {
         mAction               = action;
+        mForceUpdate          = mAction.equals("input_select.select_option") || mAction.equals("select.select_option");
         mData                 = data;
+        mOptsAttrib           = optsAttrib;
+        mAttribute            = attribute;
         mDataAttribute        = dataAttribute;
         mLabels               = labels;
         mValues               = values;
@@ -154,7 +162,8 @@ class HomeAssistantSelectMenuItem extends HomeAssistantMenuItem {
                 mHomeAssistantService.call(
                     mAction,
                     data,
-                    mExit
+                    mExit,
+                    mForceUpdate
                 );
             }
         }
@@ -200,7 +209,11 @@ class HomeAssistantSelectMenuItem extends HomeAssistantMenuItem {
         if (entity_id == null) {
             return null;
         }
-        return "{{states('" + entity_id.toString() + "')}}";
+        if (mAttribute == null) {
+            return "{{states('" + entity_id.toString() + "')}}";
+        } else {
+            return "{{state_attr('" + entity_id.toString() + "','" + mAttribute + "')}}";
+        }
     }
 
     //! Create a Home Assistant Home Assistant template to fetch the available options from entity
@@ -216,7 +229,7 @@ class HomeAssistantSelectMenuItem extends HomeAssistantMenuItem {
         if (entity_id == null) {
             return null;
         }
-        return "{{state_attr('" + entity_id.toString() + "','options')|join('\\n')}}";
+        return "{{state_attr('" + entity_id.toString() + "','" + mOptsAttrib + "')|join('\\n')}}";
     }
 
     public function updateState(data as Lang.String or Lang.Dictionary or Lang.Number or Lang.Float or Null) as Void {

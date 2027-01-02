@@ -59,7 +59,7 @@ class WifiLteExecutionConfirmDelegate extends WatchUi.ConfirmationDelegate {
             :data     as Lang.Dictionary?,
             :url      as Lang.String?,
             :callback as Lang.Method?,
-            :exit     as Lang.Boolean,
+            :exit     as Lang.Boolean
         },
         view as WatchUi.Confirmation
     ) {

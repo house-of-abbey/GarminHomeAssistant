@@ -184,7 +184,8 @@ class HomeAssistantNumericMenuItem extends HomeAssistantMenuItem {
             mHomeAssistantService.call(
                 mAction,
                 data,
-                mExit
+                mExit,
+                true
             );
         }
     }
