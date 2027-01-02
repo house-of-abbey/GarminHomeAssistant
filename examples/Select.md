@@ -80,6 +80,24 @@ Plain strings are also accepted:
 }
 ```
 
+## Generalising
+
+If you wish to use the select menu item on something that is neither a `select` nor `input_select` entity, then a little more effort is required. Here's an example for an ESP32 driven addressable LED string.
+
+```json
+{
+  "name": "LED Effect",
+  "type": "select",
+  "entity": "light.string_lights",
+  "tap_action": {
+    "action": "light.turn_on",
+    "options": "effect_list",
+    "attribute": "effect",
+    "data_attribute": "effect"
+  }
+}
+```
+
 ## Custom Action
 
 You can override the action, data attribute, and provide additional data. This allows using the select picker with any entity domain.
@@ -110,8 +128,9 @@ Field            | Purpose                                                      
 -----------------|-----------------------------------------------------------------------------|---------------------------|
 `action`         | The Home Assistant action to call.                                          | `select.select_option` or `input_select.select_option` based on entity domain. |
 `data`           | Fixed parameters merged into the action call.                               | `{}`                      |
-`data_attribute` | Key name in the action data for the selected option value.                  | `option`                  |
-`options`        | Array of options. Object `{"value","label"}` or plain string. If omitted, fetched from the entity's `options` attribute. | Entity attribute |
+`attribute`      | The attribute on the entity that holds the state to be read.                | `option`                  |
+`data_attribute` | The attribute on the action call that sets the state.                       | `option`                  |
+`options`        | Either an attribute string containing the list of options, or a manually specified array of options. Each array item is either `{"value", "label"}` or a plain string. If omitted, options are fetched from the entity's `options` attribute. | Entity attribute |
 `confirm`        | Confirmation before execution. Boolean or custom message string.            | `false`                   |
 `pin`            | PIN confirmation before execution. Requires touch screen.                   | `false`                   |
 `exit`           | Exit the application after selection.                                       | `false`                   |
